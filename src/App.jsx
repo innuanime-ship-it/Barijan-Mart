@@ -7,7 +7,7 @@ import {
   Share2, LogOut, Check, Sparkles, Truck, QrCode, Camera, Lock, Key, Zap, Edit3, 
   ExternalLink, RefreshCw, XCircle, Menu, X, MessageCircle, Instagram, Facebook,
   ChevronDown, ChevronUp, ZoomIn, ZoomOut, CheckCircle2, ChevronRight as RightIcon,
-  Home, Gift, Tag
+  Home, Gift
 } from 'lucide-react';
 
 const isValidIndianMobile = (num) => {
@@ -35,8 +35,8 @@ export const APP_CATEGORIES = [
 
 // Title & Description se Automatic Category Detection
 export const getAutoCategory = (product) => {
-  if (product.category && product.category !== 'All') return product.category;
-  const text = `${product.title || ''} ${product.description || ''}`.toLowerCase();
+  if (product?.category && product.category !== 'All') return product.category;
+  const text = `${product?.title || ''} ${product?.description || ''}`.toLowerCase();
   if (/saree|kurti|lehenga|dupatta|suit|ethnic/i.test(text)) return 'Saree';
   if (/shirt|t-shirt|pant|jeans|trouser|kurta|men|brief/i.test(text)) return 'Fashion';
   if (/shoe|shoes|chappal|sandal|loafer|sneaker|flip flop|footwear/i.test(text)) return 'Footwear';
@@ -67,9 +67,9 @@ export default function App() {
 
   // Home Ads Promo Banner Slider States
   const [banners, setBanners] = useState([
-    { id: 'b1', title: 'Barijan Super Mela', sub: 'Village doorstep delivery par 60% off', bg: 'from-red-800 via-rose-700 to-red-900' },
-    { id: 'b2', title: 'Fresh Groceries & Fashion', sub: 'Direct lowest mandi price', bg: 'from-amber-700 via-orange-600 to-red-800' },
-    { id: 'b3', title: 'Fast Doorstep COD', sub: 'Suraksha aur bharose ke sath', bg: 'from-slate-900 via-red-900 to-black' }
+    { id: 'b1', title: 'Barijan Super Mela', sub: 'Village doorstep delivery par 60% off', bg: 'from-red-800 via-rose-700 to-red-900', image_url: '' },
+    { id: 'b2', title: 'Fresh Groceries & Fashion', sub: 'Direct lowest mandi price', bg: 'from-amber-700 via-orange-600 to-red-800', image_url: '' },
+    { id: 'b3', title: 'Fast Doorstep COD', sub: 'Suraksha aur bharose ke sath', bg: 'from-slate-900 via-red-900 to-black', image_url: '' }
   ]);
   const [activeBannerIdx, setActiveBannerIdx] = useState(0);
 
@@ -101,8 +101,9 @@ export default function App() {
   const [isPhoneLocked, setIsPhoneLocked] = useState(false);
   const [authPin, setAuthPin] = useState('');
   const [newBpin, setNewBpin] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
 
-  // Profile Address Form State
+  // Profile Address Form State (Synced automatically when currentUser changes)
   const [addressForm, setAddressForm] = useState({
     villageHouse: currentUser?.villageHouse || currentUser?.village || '',
     wardRoad: currentUser?.wardRoad || currentUser?.wardNo || '',
@@ -114,6 +115,20 @@ export default function App() {
   });
   const [isEditingAddress, setIsEditingAddress] = useState(false);
 
+  useEffect(() => {
+    if (currentUser) {
+      setAddressForm({
+        villageHouse: currentUser.villageHouse || currentUser.village || '',
+        wardRoad: currentUser.wardRoad || currentUser.wardNo || '',
+        panchayat: currentUser.panchayat || '',
+        postOffice: currentUser.postOffice || '',
+        block: currentUser.block || '',
+        district: currentUser.district || '',
+        pincode: currentUser.pincode || ''
+      });
+    }
+  }, [currentUser]);
+
   // Profile Photo Cropper with Drag / Pan States
   const [cropModalOpen, setCropModalOpen] = useState(false);
   const [rawImageSrc, setRawImageSrc] = useState(null);
@@ -122,8 +137,7 @@ export default function App() {
   const [isDragging, setIsDragging] = useState(false);
   const dragStartRef = useRef({ x: 0, y: 0 });
   const canvasRef = useRef(null);
-
-  // Cart, Wishlist & Orders States
+    // Cart, Wishlist & Orders States
   const [cart, setCart] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('bm_cart') || '[]');
@@ -143,7 +157,8 @@ export default function App() {
   const [myOrders, setMyOrders] = useState([]);
   const [activeOrderDetail, setActiveOrderDetail] = useState(null);
   const [orderConfirmedData, setOrderConfirmedData] = useState(null);
-    // Checkout Extra States
+
+  // Checkout Extra States
   const [altPhone, setAltPhone] = useState('');
   const [customerLocation, setCustomerLocation] = useState(null);
   const [locLoading, setLocLoading] = useState(false);
@@ -164,13 +179,22 @@ export default function App() {
   const activeTab = screenStack[screenStack.length - 1] || 'home';
 
   const navigateTo = (screenName) => {
+    setShowSearchSuggestions(false);
     setScreenStack(prev => [...prev, screenName]);
     window.history.pushState({ page: 'barijan', screen: screenName }, '');
   };
 
-  const setActiveTab = (screenName) => navigateTo(screenName);
-
-  const goBack = () => {
+  // Clean Bottom Tab Switching (Prevents infinite stack buildup)
+  const setActiveTab = (screenName) => {
+    setShowSearchSuggestions(false);
+    if (screenName === 'home') {
+      setScreenStack(['home']);
+    } else {
+      setScreenStack(['home', screenName]);
+    }
+    window.history.pushState({ page: 'barijan', screen: screenName }, '');
+  };
+    const goBack = () => {
     if (orderConfirmedData) {
       setOrderConfirmedData(null);
       setScreenStack(['home']);
@@ -337,7 +361,7 @@ export default function App() {
 
   const handleMouseUp = () => setIsDragging(false);
 
-  const saveCroppedPhoto = () => {
+  const saveCroppedPhoto = async () => {
     if (!canvasRef.current || !currentUser) return;
     const croppedBase64 = canvasRef.current.toDataURL('image/jpeg', 0.85);
     const updatedUser = { ...currentUser, avatar: croppedBase64 };
@@ -348,10 +372,18 @@ export default function App() {
     const idx = allUsers.findIndex(u => u.phone === currentUser.phone);
     if (idx !== -1) {
       allUsers[idx] = updatedUser;
-      localStorage.setItem('bm_registered_users', JSON.stringify(allUsers));
+    } else {
+      allUsers.push(updatedUser);
     }
+    localStorage.setItem('bm_registered_users', JSON.stringify(allUsers));
+
+    // Sync Avatar to Supabase Database
+    try {
+      await supabase.from('customers').update({ avatar: croppedBase64 }).eq('phone', currentUser.phone);
+    } catch (err) {}
+
     setCropModalOpen(false);
-    alert("Profile photo set ho gayi!");
+    alert("Profile photo saved!");
   };
     const handlePhoneBoxClick = async () => {
     if (isPhoneLocked) return;
@@ -421,6 +453,7 @@ export default function App() {
     setSelectedSize(fullProd.sizes?.[0] || '');
     setSelectedColor(fullProd.colors?.[0] || '');
     setActiveOrderDetail(null);
+    setShowSearchSuggestions(false);
     navigateTo('product-detail');
   };
     useEffect(() => {
@@ -428,8 +461,12 @@ export default function App() {
     fetchAdminSettings();
     fetchDeliveryAreas();
     fetchAppBanners();
-    if (currentUser?.phone) fetchUserOrders(currentUser.phone);
-    else setMyOrders([]);
+    if (currentUser?.phone) {
+      fetchUserOrders(currentUser.phone);
+      syncCustomerProfileFromDb(currentUser.phone);
+    } else {
+      setMyOrders([]);
+    }
 
     const catalogChannel = supabase.channel('customer-catalog-sync')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, fetchCatalog).subscribe();
@@ -451,7 +488,7 @@ export default function App() {
       supabase.removeChannel(areasChannel);
       supabase.removeChannel(bannersChannel);
     };
-  }, [currentUser]);
+  }, [currentUser?.phone]);
 
   // Auto-Slide Top Banners
   useEffect(() => {
@@ -461,6 +498,31 @@ export default function App() {
     }, 4000);
     return () => clearInterval(timer);
   }, [banners.length]);
+
+  const syncCustomerProfileFromDb = async (phone) => {
+    try {
+      const { data } = await supabase.from('customers').select('*').eq('phone', phone).single();
+      if (data) {
+        const mapped = {
+          name: data.name,
+          phone: data.phone,
+          bpin: data.bpin,
+          villageHouse: data.village_house || '',
+          wardRoad: data.ward_road || '',
+          panchayat: data.panchayat || '',
+          postOffice: data.post_office || '',
+          block: data.block || '',
+          district: data.district || '',
+          pincode: data.pincode || '',
+          avatar: data.avatar || null,
+          village: data.village_house || '',
+          wardNo: data.ward_road || ''
+        };
+        setCurrentUser(mapped);
+        localStorage.setItem('bm_current_customer', JSON.stringify(mapped));
+      }
+    } catch (err) {}
+  };
 
   const fetchAppBanners = async () => {
     try {
@@ -520,7 +582,8 @@ export default function App() {
     return match ? match.is_active : true;
   };
 
-  const handleRegisterWithPin = (e) => {
+  // SUPABASE + LOCALSTORAGE HYBRID CUSTOMER AUTHENTICATION
+  const handleRegisterWithPin = async (e) => {
     e.preventDefault();
     const cleanPhone = authPhone.trim().replace(/\D/g, '');
     const cleanName = authName.trim().toUpperCase();
@@ -529,62 +592,123 @@ export default function App() {
     if (!isValidIndianMobile(cleanPhone)) return alert("Galat Mobile Number! Number sirf 6, 7, 8 ya 9 se shuru hona chahiye aur 10 digit ka hona chahiye.");
     if (!/^\d{4}$/.test(authPin.trim())) return alert("Kripya 4-digit ka valid BPIN banayein (Jaise: 1234)!");
 
-    const allUsers = JSON.parse(localStorage.getItem('bm_registered_users') || '[]');
-    if (allUsers.find(u => u.phone === cleanPhone)) return alert("Yeh mobile number pehle se registered hai! Kripya 'Login' karein ya PIN reset karein.");
+    setAuthLoading(true);
+    try {
+      // 1. Check in Supabase first
+      const { data: existingDbUser } = await supabase.from('customers').select('*').eq('phone', cleanPhone).maybeSingle();
+      if (existingDbUser) {
+        setAuthLoading(false);
+        return alert("Yeh mobile number pehle se registered hai! Kripya 'Login' karein ya PIN reset karein.");
+      }
 
-    const newUser = {
-      name: cleanName,
-      phone: cleanPhone,
-      bpin: authPin.trim(),
-      villageHouse: '',
-      wardRoad: '',
-      panchayat: '',
-      postOffice: '',
-      block: '',
-      district: '',
-      pincode: '',
-      avatar: null,
-      registered_at: new Date().toISOString()
-    };
+      const newUser = {
+        name: cleanName,
+        phone: cleanPhone,
+        bpin: authPin.trim(),
+        villageHouse: '',
+        wardRoad: '',
+        panchayat: '',
+        postOffice: '',
+        block: '',
+        district: '',
+        pincode: '',
+        avatar: null,
+        registered_at: new Date().toISOString()
+      };
 
-    allUsers.push(newUser);
-    localStorage.setItem('bm_registered_users', JSON.stringify(allUsers));
-    localStorage.setItem('bm_current_customer', JSON.stringify(newUser));
+      // Save in Supabase
+      await supabase.from('customers').upsert([{
+        phone: cleanPhone,
+        name: cleanName,
+        bpin: authPin.trim(),
+        village_house: '',
+        ward_road: '',
+        panchayat: '',
+        post_office: '',
+        block: '',
+        district: '',
+        pincode: '',
+        avatar: null
+      }]);
 
-    setCurrentUser(newUser);
-    setIsAuthOpen(false);
-    setAuthPin('');
-    setAuthPhone('');
-    setAuthName('');
-    setIsPhoneLocked(false);
-    alert("Badhaai ho! Barijan Mart account safalta se ban gaya!");
+      // Save in LocalStorage for instant offline/hybrid access
+      const allUsers = JSON.parse(localStorage.getItem('bm_registered_users') || '[]');
+      const filtered = allUsers.filter(u => u.phone !== cleanPhone);
+      filtered.push(newUser);
+      localStorage.setItem('bm_registered_users', JSON.stringify(filtered));
+      localStorage.setItem('bm_current_customer', JSON.stringify(newUser));
+
+      setCurrentUser(newUser);
+      setIsAuthOpen(false);
+      setAuthPin('');
+      setAuthPhone('');
+      setAuthName('');
+      setIsPhoneLocked(false);
+      alert("Badhaai ho! Barijan Mart account safalta se ban gaya!");
+    } catch (err) {
+      alert("Error: " + err.message);
+    } finally {
+      setAuthLoading(false);
+    }
   };
-
-  const handleLoginWithPin = (e) => {
+    const handleLoginWithPin = async (e) => {
     e.preventDefault();
     const cleanPhone = authPhone.trim().replace(/\D/g, '');
     if (!isValidIndianMobile(cleanPhone)) return alert("Kripya valid 10-digit mobile number darj karein!");
     if (!/^\d{4}$/.test(authPin.trim())) return alert("Kripya apna 4-digit BPIN enter karein!");
 
-    const allUsers = JSON.parse(localStorage.getItem('bm_registered_users') || '[]');
-    const user = allUsers.find(u => u.phone === cleanPhone);
+    setAuthLoading(true);
+    try {
+      // 1. Check in Supabase Database
+      const { data: dbUser } = await supabase.from('customers').select('*').eq('phone', cleanPhone).maybeSingle();
+      
+      let matchedUser = null;
+      if (dbUser) {
+        matchedUser = {
+          name: dbUser.name,
+          phone: dbUser.phone,
+          bpin: dbUser.bpin,
+          villageHouse: dbUser.village_house || '',
+          wardRoad: dbUser.ward_road || '',
+          panchayat: dbUser.panchayat || '',
+          postOffice: dbUser.post_office || '',
+          block: dbUser.block || '',
+          district: dbUser.district || '',
+          pincode: dbUser.pincode || '',
+          avatar: dbUser.avatar || null,
+          village: dbUser.village_house || '',
+          wardNo: dbUser.ward_road || ''
+        };
+      } else {
+        // Fallback to LocalStorage if user registered before DB table
+        const allUsers = JSON.parse(localStorage.getItem('bm_registered_users') || '[]');
+        matchedUser = allUsers.find(u => u.phone === cleanPhone);
+      }
 
-    if (!user) return alert("Yeh number registered nahi hai! Kripya pehle 'Naya Khata Banayein' par tap karein.");
+      if (!matchedUser) {
+        setAuthLoading(false);
+        return alert("Yeh number registered nahi hai! Kripya pehle 'Naya Khata Banayein' par tap karein.");
+      }
 
-    if (user.bpin === authPin.trim()) {
-      localStorage.setItem('bm_current_customer', JSON.stringify(user));
-      setCurrentUser(user);
-      setIsAuthOpen(false);
-      setAuthPin('');
-      setAuthPhone('');
-      setIsPhoneLocked(false);
-      alert("Swagat hai! Login safal raha.");
-    } else {
-      alert("Galat BPIN! Agar aap PIN bhool gaye hain toh 'Forgot BPIN' par click karein.");
+      if (matchedUser.bpin === authPin.trim()) {
+        localStorage.setItem('bm_current_customer', JSON.stringify(matchedUser));
+        setCurrentUser(matchedUser);
+        setIsAuthOpen(false);
+        setAuthPin('');
+        setAuthPhone('');
+        setIsPhoneLocked(false);
+        alert("Swagat hai! Login safal raha.");
+      } else {
+        alert("Galat BPIN! Agar aap PIN bhool gaye hain toh 'Forgot BPIN' par click karein.");
+      }
+    } catch (err) {
+      alert("Login Error: " + err.message);
+    } finally {
+      setAuthLoading(false);
     }
   };
 
-  const handleForgotPinReset = (e) => {
+  const handleForgotPinReset = async (e) => {
     e.preventDefault();
     const cleanPhone = authPhone.trim().replace(/\D/g, '');
     const cleanName = authName.trim().toUpperCase();
@@ -592,26 +716,65 @@ export default function App() {
     if (!cleanName || !isValidIndianMobile(cleanPhone)) return alert("Kripya apna Registered Name aur Sahi Mobile Number darj karein!");
     if (!/^\d{4}$/.test(newBpin.trim())) return alert("Naya BPIN theek 4-digit ka hona chahiye!");
 
-    const allUsers = JSON.parse(localStorage.getItem('bm_registered_users') || '[]');
-    const index = allUsers.findIndex(u => u.phone === cleanPhone);
+    setAuthLoading(true);
+    try {
+      const { data: dbUser } = await supabase.from('customers').select('*').eq('phone', cleanPhone).maybeSingle();
+      const allUsers = JSON.parse(localStorage.getItem('bm_registered_users') || '[]');
+      const localIdx = allUsers.findIndex(u => u.phone === cleanPhone);
 
-    if (index === -1) return alert("Yeh mobile number database mein nahi mila!");
-    if (allUsers[index].name.toUpperCase() !== cleanName) return alert("Registered Naam match nahi hua! Kripya vahi naam dalein jo khata banate waqt dala tha.");
+      const targetName = dbUser ? dbUser.name.toUpperCase() : (localIdx !== -1 ? allUsers[localIdx].name.toUpperCase() : null);
 
-    allUsers[index].bpin = newBpin.trim();
-    localStorage.setItem('bm_registered_users', JSON.stringify(allUsers));
-    localStorage.setItem('bm_current_customer', JSON.stringify(allUsers[index]));
+      if (!targetName) {
+        setAuthLoading(false);
+        return alert("Yeh mobile number database mein nahi mila!");
+      }
+      if (targetName !== cleanName) {
+        setAuthLoading(false);
+        return alert("Registered Naam match nahi hua! Kripya vahi naam dalein jo khata banate waqt dala tha.");
+      }
 
-    setCurrentUser(allUsers[index]);
-    setIsAuthOpen(false);
-    setAuthPhone('');
-    setAuthName('');
-    setNewBpin('');
-    setAuthPin('');
-    setIsPhoneLocked(false);
-    alert("Aapka naya BPIN set ho gaya aur Login successful!");
+      // Update in Supabase
+      if (dbUser) {
+        await supabase.from('customers').update({ bpin: newBpin.trim() }).eq('phone', cleanPhone);
+      }
+
+      // Update in LocalStorage
+      let updatedUserObj = null;
+      if (localIdx !== -1) {
+        allUsers[localIdx].bpin = newBpin.trim();
+        updatedUserObj = allUsers[localIdx];
+        localStorage.setItem('bm_registered_users', JSON.stringify(allUsers));
+      } else if (dbUser) {
+        updatedUserObj = {
+          name: dbUser.name,
+          phone: dbUser.phone,
+          bpin: newBpin.trim(),
+          villageHouse: dbUser.village_house || '',
+          wardRoad: dbUser.ward_road || '',
+          panchayat: dbUser.panchayat || '',
+          block: dbUser.block || '',
+          district: dbUser.district || '',
+          pincode: dbUser.pincode || '',
+          avatar: dbUser.avatar || null
+        };
+      }
+
+      localStorage.setItem('bm_current_customer', JSON.stringify(updatedUserObj));
+      setCurrentUser(updatedUserObj);
+      setIsAuthOpen(false);
+      setAuthPhone('');
+      setAuthName('');
+      setNewBpin('');
+      setAuthPin('');
+      setIsPhoneLocked(false);
+      alert("Aapka naya BPIN set ho gaya aur Login successful!");
+    } catch (err) {
+      alert("Reset Error: " + err.message);
+    } finally {
+      setAuthLoading(false);
+    }
   };
-    const handleSaveProfileAddress = (e) => {
+    const handleSaveProfileAddress = async (e) => {
     e.preventDefault();
     if (!addressForm.villageHouse || !addressForm.wardRoad || !addressForm.district || !addressForm.block || !addressForm.pincode) {
       return alert("Village/House, Ward/Road, District, Block aur Pincode bharna anivarya hai!");
@@ -632,6 +795,24 @@ export default function App() {
       allUsers[idx] = updated;
       localStorage.setItem('bm_registered_users', JSON.stringify(allUsers));
     }
+
+    // Save Address to Supabase Database
+    try {
+      await supabase.from('customers').upsert([{
+        phone: currentUser.phone,
+        name: currentUser.name,
+        bpin: currentUser.bpin || '1234',
+        village_house: addressForm.villageHouse,
+        ward_road: addressForm.wardRoad,
+        panchayat: addressForm.panchayat || '',
+        post_office: addressForm.postOffice || '',
+        block: addressForm.block,
+        district: addressForm.district,
+        pincode: addressForm.pincode,
+        avatar: currentUser.avatar || null
+      }]);
+    } catch (err) {}
+
     setIsEditingAddress(false);
     alert("Delivery Address safalta se save ho gaya!");
   };
@@ -699,7 +880,7 @@ export default function App() {
     const minQ = getMinQty(prod);
     const hasSize = isFashionProduct(prod) && prod.sizes && prod.sizes.length > 0;
     const finalSize = hasSize ? (selectedSize || prod.sizes[0]) : null;
-    const finalColor = selectedColor || prod.color || null;
+    const finalColor = (prod.colors && prod.colors.length > 0) ? (selectedColor || prod.colors[0]) : (prod.color || null);
 
     setCart(prev => {
       const idx = prev.findIndex(item => item.id === prod.id && item.size === finalSize && item.color === finalColor);
@@ -718,16 +899,17 @@ export default function App() {
     const minQ = getMinQty(prod);
     const hasSize = isFashionProduct(prod) && prod.sizes && prod.sizes.length > 0;
     const finalSize = hasSize ? (selectedSize || prod.sizes[0]) : null;
-    const finalColor = selectedColor || prod.color || null;
+    const finalColor = (prod.colors && prod.colors.length > 0) ? (selectedColor || prod.colors[0]) : (prod.color || null);
 
     setCheckoutProduct({ ...prod, size: finalSize, color: finalColor, quantity: minQ });
     setIsCheckoutOpen(true);
   };
 
-  const updateCartQty = (id, size, change) => {
+  // Fixed Cart Qty Update (Matches id, size AND color accurately)
+  const updateCartQty = (id, size, color, change) => {
     setCart(prev => {
       return prev.map(item => {
-        if (item.id === id && item.size === size) {
+        if (item.id === id && item.size === size && item.color === color) {
           const minQ = getMinQty(item);
           const newQty = item.quantity + change;
           if (newQty < minQ && change < 0) {
@@ -762,6 +944,7 @@ export default function App() {
     if (!currentUser.villageHouse || !currentUser.wardRoad || !currentUser.district || !currentUser.block) {
       alert("Kripya profile mein jakar apna pura address aur block select karein!");
       setIsCheckoutOpen(false);
+      setIsEditingAddress(true);
       navigateTo('profile');
       return;
     }
@@ -869,6 +1052,9 @@ export default function App() {
       if (error) throw error;
 
       setMyOrders(prev => prev.map(o => o.id === selectedOrderForAction.id ? { ...o, status: statusTitle, return_info: returnPayload } : o));
+      if (activeOrderDetail && activeOrderDetail.id === selectedOrderForAction.id) {
+        setActiveOrderDetail(prev => ({ ...prev, status: statusTitle, return_info: returnPayload }));
+      }
       alert("Request safalta se bhej di gayi hai! BMart Admin iski janch karega.");
       setSelectedOrderForAction(null);
       setActionReason('');
@@ -900,9 +1086,118 @@ export default function App() {
   ).slice(0, 5) : [];
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col max-w-md mx-auto shadow-2xl relative pb-24 select-none overflow-x-hidden w-full font-sans">
+    <div className="min-h-screen bg-slate-50 flex flex-col max-w-md mx-auto shadow-2xl relative pb-24 overflow-x-hidden w-full font-sans">
       
-      {/* FULL SCREEN GREEN ORDER CONFIRMED SCREEN */}
+      {/* 4-DIGIT BPIN AUTH MODAL (LOGIN / REGISTER / FORGOT PIN) */}
+      {isAuthOpen && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl relative">
+            <button 
+              type="button"
+              onClick={() => { setIsAuthOpen(false); setIsPhoneLocked(false); }} 
+              className="absolute top-4 right-4 p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 active:scale-90 transition"
+            >
+              <X size={18} />
+            </button>
+
+            <div className="text-center mb-4">
+              <div className="w-12 h-12 rounded-2xl bg-red-100 text-red-700 mx-auto flex items-center justify-center mb-2 shadow-xs font-black text-xl">
+                B
+              </div>
+              <h3 className="font-black text-base text-slate-900">
+                {authMode === 'login' ? 'Barijan Mart Login' : authMode === 'register' ? 'Naya Khata Banayein' : 'BPIN Reset Karein'}
+              </h3>
+              <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+                {authMode === 'login' ? 'Apne 10-digit mobile aur 4-digit BPIN se login karein' : authMode === 'register' ? 'Doorstep delivery ke liye register karein' : 'Registered details verify karke naya BPIN banayein'}
+              </p>
+            </div>
+
+            {authMode === 'login' && (
+              <form onSubmit={handleLoginWithPin} className="flex flex-col gap-3">
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-1">Mobile Number *</label>
+                  <input 
+                    type="tel"
+                    maxLength={10}
+                    placeholder="10-digit Mobile Number"
+                    value={authPhone}
+                    onClick={handlePhoneBoxClick}
+                    onChange={e => setAuthPhone(e.target.value.replace(/\D/g, ''))}
+                    className="w-full px-3.5 py-2.5 text-xs font-semibold border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-red-400 bg-white"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-1">4-Digit BPIN *</label>
+                  <input 
+                    type="password"
+                    maxLength={4}
+                    placeholder="••••"
+                    value={authPin}
+                    onChange={e => setAuthPin(e.target.value.replace(/\D/g, ''))}
+                    className="w-full px-3.5 py-2.5 text-center tracking-[0.5em] text-base font-black border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-red-400 bg-white"
+                    required
+                  />
+                </div>
+                <button type="submit" disabled={authLoading} className="w-full py-3 bg-red-700 hover:bg-red-800 text-white font-black text-xs rounded-xl shadow-lg active:scale-95 transition mt-1">
+                  {authLoading ? 'Verifying...' : 'Login Karein'}
+                </button>
+                <div className="flex justify-between items-center text-[11px] pt-2 border-t border-slate-100 font-bold">
+                  <button type="button" onClick={() => { setAuthMode('register'); setAuthPin(''); }} className="text-red-700 hover:underline">Naya Khata Banayein</button>
+                  <button type="button" onClick={() => { setAuthMode('forgot'); setAuthPin(''); }} className="text-slate-500 hover:underline">Forgot BPIN?</button>
+                </div>
+              </form>
+            )}
+
+            {authMode === 'register' && (
+              <form onSubmit={handleRegisterWithPin} className="flex flex-col gap-2.5">
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-1">Aapka Pura Naam *</label>
+                  <input type="text" placeholder="Full Name" value={authName} onChange={e => setAuthName(e.target.value)} className="w-full px-3.5 py-2 text-xs font-semibold border border-slate-300 rounded-xl bg-white" required />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-1">Mobile Number *</label>
+                  <input type="tel" maxLength={10} placeholder="10-digit Mobile Number" value={authPhone} onClick={handlePhoneBoxClick} onChange={e => setAuthPhone(e.target.value.replace(/\D/g, ''))} className="w-full px-3.5 py-2 text-xs font-semibold border border-slate-300 rounded-xl bg-white" required />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-1">Naya 4-Digit BPIN Banayein *</label>
+                  <input type="password" maxLength={4} placeholder="•••• (Jaise: 1234)" value={authPin} onChange={e => setAuthPin(e.target.value.replace(/\D/g, ''))} className="w-full px-3.5 py-2 text-center tracking-[0.5em] text-base font-black border border-slate-300 rounded-xl bg-white" required />
+                </div>
+                <button type="submit" disabled={authLoading} className="w-full py-3 bg-red-700 hover:bg-red-800 text-white font-black text-xs rounded-xl shadow-lg active:scale-95 transition mt-1">
+                  {authLoading ? 'Creating Account...' : 'Khata Banayein (Register)'}
+                </button>
+                <div className="text-center pt-2 border-t border-slate-100">
+                  <button type="button" onClick={() => { setAuthMode('login'); setAuthPin(''); }} className="text-[11px] font-bold text-red-700 hover:underline">Pehle se account hai? Login karein</button>
+                </div>
+              </form>
+            )}
+
+            {authMode === 'forgot' && (
+              <form onSubmit={handleForgotPinReset} className="flex flex-col gap-2.5">
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-1">Registered Pura Naam *</label>
+                  <input type="text" placeholder="Registered Name" value={authName} onChange={e => setAuthName(e.target.value)} className="w-full px-3.5 py-2 text-xs font-semibold border border-slate-300 rounded-xl bg-white" required />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-1">Registered Mobile Number *</label>
+                  <input type="tel" maxLength={10} placeholder="10-digit Mobile Number" value={authPhone} onChange={e => setAuthPhone(e.target.value.replace(/\D/g, ''))} className="w-full px-3.5 py-2 text-xs font-semibold border border-slate-300 rounded-xl bg-white" required />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-1">Naya 4-Digit BPIN *</label>
+                  <input type="password" maxLength={4} placeholder="••••" value={newBpin} onChange={e => setNewBpin(e.target.value.replace(/\D/g, ''))} className="w-full px-3.5 py-2 text-center tracking-[0.5em] text-base font-black border border-slate-300 rounded-xl bg-white" required />
+                </div>
+                <button type="submit" disabled={authLoading} className="w-full py-3 bg-red-700 hover:bg-red-800 text-white font-black text-xs rounded-xl shadow-lg active:scale-95 transition mt-1">
+                  {authLoading ? 'Updating...' : 'Naya BPIN Set Karein'}
+                </button>
+                <div className="text-center pt-2 border-t border-slate-100">
+                  <button type="button" onClick={() => { setAuthMode('login'); setNewBpin(''); }} className="text-[11px] font-bold text-slate-600 hover:underline">Wapas Login par jayein</button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+            {/* FULL SCREEN GREEN ORDER CONFIRMED SCREEN */}
       {orderConfirmedData && (
         <div className="fixed inset-0 z-50 bg-white flex flex-col justify-between p-6 animate-in fade-in zoom-in-95 duration-200">
           <div className="my-auto flex flex-col items-center text-center">
@@ -930,13 +1225,13 @@ export default function App() {
 
           <div className="flex flex-col gap-3 pb-4">
             <button 
-              onClick={() => { setOrderConfirmedData(null); navigateTo('orders'); }}
+              onClick={() => { setOrderConfirmedData(null); setActiveTab('orders'); }}
               className="w-full py-3.5 bg-red-700 text-white font-extrabold text-xs rounded-2xl shadow-lg active:scale-95 transition"
             >
-              Orders देखें 
+              Mere Orders Dekhein
             </button>
             <button 
-              onClick={() => { setOrderConfirmedData(null); setScreenStack(['home']); }}
+              onClick={() => { setOrderConfirmedData(null); setActiveTab('home'); }}
               className="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-2xl active:scale-95 transition"
             >
               Continue Shopping
@@ -944,7 +1239,8 @@ export default function App() {
           </div>
         </div>
       )}
-            {/* PROFILE PHOTO CROP MODAL WITH TOUCH DRAG & PAN */}
+
+      {/* PROFILE PHOTO CROP MODAL WITH TOUCH DRAG & PAN */}
       {cropModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
           <div className="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl flex flex-col items-center gap-3">
@@ -1087,7 +1383,6 @@ export default function App() {
                       alt={it.title}
                       onClick={() => setSelectedItemPhoto(it.images?.[0] || 'https://via.placeholder.com/80')}
                       className="w-14 h-14 rounded-xl object-contain bg-white border border-slate-200 cursor-pointer active:scale-95 transition"
-                      title="Badi photo dekhne ke liye tap karein"
                     />
 
                     <div 
@@ -1105,7 +1400,8 @@ export default function App() {
                   </div>
                 ))}
               </div>
-                            {/* 3. DELIVERY ADDRESS CARD */}
+
+              {/* 3. DELIVERY ADDRESS & PAYMENT */}
               <div className="bg-white p-4 rounded-3xl border border-slate-200 shadow-xs flex flex-col gap-1.5 text-xs">
                 <span className="font-black text-slate-900 flex items-center gap-1.5">
                   <MapPin size={14} className="text-red-700" /> Delivery Address
@@ -1114,7 +1410,6 @@ export default function App() {
                 <p className="text-slate-600 leading-relaxed text-[11px]">{activeOrderDetail.full_address}</p>
               </div>
 
-              {/* 4. PAYMENT & PRICE DETAILS */}
               <div className="bg-white p-4 rounded-3xl border border-slate-200 shadow-xs text-xs flex flex-col gap-2">
                 <span className="font-black text-slate-900">Price Details</span>
                 <div className="flex justify-between text-slate-600 text-[11px]">
@@ -1131,7 +1426,7 @@ export default function App() {
                 </div>
               </div>
 
-              {/* 5. BOTTOM ACTION BUTTONS: CANCEL / RETURN / REPLACE */}
+              {/* 4. BOTTOM ACTION BUTTONS: CANCEL / RETURN / REPLACE */}
               <div className="mt-2 flex flex-col gap-2">
                 {isCancelable && (
                   <button
@@ -1150,25 +1445,12 @@ export default function App() {
                     <RefreshCw size={15} /> Return / Replace Order ({Math.ceil(allowedReturnDays - daysPassedSinceDelivery)} Days Left)
                   </button>
                 )}
-
-                {activeOrderDetail.status === 'Delivered' && allowedReturnDays === 0 && (
-                  <p className="text-[10px] text-slate-400 font-bold italic text-center py-1">
-                    ⚠️ Is product ke liye return ya replacement allow nahi hai.
-                  </p>
-                )}
-
-                {activeOrderDetail.status === 'Order Placed' && allowedCancelHours === 0 && (
-                  <p className="text-[10px] text-slate-400 font-bold italic text-center py-1">
-                    ⚠️ Is product ke liye cancellation allow nahi hai.
-                  </p>
-                )}
               </div>
             </div>
           </div>
         );
       })()}
-
-      {/* RETURN & REPLACEMENT MODAL */}
+            {/* RETURN & REPLACEMENT MODAL */}
       {selectedOrderForAction && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto shadow-2xl">
@@ -1181,59 +1463,27 @@ export default function App() {
 
             <form onSubmit={handleActionSubmit} className="flex flex-col gap-3">
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setActionType('return')}
-                  className={`flex-1 py-2 text-xs font-black rounded-xl border transition ${actionType === 'return' ? 'bg-red-700 text-white border-red-700' : 'bg-slate-100 text-slate-700'}`}
-                >
-                  Return (Paisa Wapas)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActionType('replace')}
-                  className={`flex-1 py-2 text-xs font-black rounded-xl border transition ${actionType === 'replace' ? 'bg-red-700 text-white border-red-700' : 'bg-slate-100 text-slate-700'}`}
-                >
-                  Replace (Dusra Piece)
-                </button>
+                <button type="button" onClick={() => setActionType('return')} className={`flex-1 py-2 text-xs font-black rounded-xl border transition ${actionType === 'return' ? 'bg-red-700 text-white border-red-700' : 'bg-slate-100 text-slate-700'}`}>Return (Paisa Wapas)</button>
+                <button type="button" onClick={() => setActionType('replace')} className={`flex-1 py-2 text-xs font-black rounded-xl border transition ${actionType === 'replace' ? 'bg-red-700 text-white border-red-700' : 'bg-slate-100 text-slate-700'}`}>Replace (Dusra Piece)</button>
               </div>
-
               <div>
                 <label className="text-[11px] font-bold text-slate-700 block mb-1">Karan (Reason) batayein *:</label>
-                <textarea
-                  rows={2}
-                  required
-                  placeholder="Jaise: Size chhota/bada hai ya koi defect hai..."
-                  value={actionReason}
-                  onChange={e => setActionReason(e.target.value)}
-                  className="w-full p-2.5 text-xs border border-slate-300 rounded-xl"
-                />
+                <textarea rows={2} required placeholder="Jaise: Size chhota/bada hai ya koi defect hai..." value={actionReason} onChange={e => setActionReason(e.target.value)} className="w-full p-2.5 text-xs border border-slate-300 rounded-xl" />
               </div>
-
               <div>
                 <label className="text-[11px] font-bold text-slate-700 block mb-1">Product ki Photo upload karein *:</label>
                 <input type="file" accept="image/*" required onChange={handleReturnPhotoUpload} className="text-xs" />
                 {actionImage && <img src={actionImage} alt="preview" className="w-16 h-16 object-contain rounded-lg border mt-2" />}
               </div>
-
               {actionType === 'return' && (
                 <div className="p-3 bg-red-50/60 rounded-2xl border border-red-100 flex flex-col gap-2">
                   <span className="font-black text-xs text-red-900">Refund Kahan Chahiye?</span>
                   <div className="flex gap-4 text-xs font-bold text-slate-700">
-                    <label className="flex items-center gap-1.5">
-                      <input type="radio" name="refMethod" value="upi" checked={refundMethod === 'upi'} onChange={() => setRefundMethod('upi')} /> UPI
-                    </label>
-                    <label className="flex items-center gap-1.5">
-                      <input type="radio" name="refMethod" value="bank" checked={refundMethod === 'bank'} onChange={() => setRefundMethod('bank')} /> Bank Khata
-                    </label>
+                    <label className="flex items-center gap-1.5"><input type="radio" name="refMethod" value="upi" checked={refundMethod === 'upi'} onChange={() => setRefundMethod('upi')} /> UPI</label>
+                    <label className="flex items-center gap-1.5"><input type="radio" name="refMethod" value="bank" checked={refundMethod === 'bank'} onChange={() => setRefundMethod('bank')} /> Bank Khata</label>
                   </div>
                   {refundMethod === 'upi' ? (
-                    <input
-                      type="text"
-                      placeholder="Apna UPI ID darj karein (e.g. 9204184716@paytm)"
-                      value={refundUpi}
-                      onChange={e => setRefundUpi(e.target.value)}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white"
-                    />
+                    <input type="text" placeholder="Apna UPI ID darj karein" value={refundUpi} onChange={e => setRefundUpi(e.target.value)} className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
                   ) : (
                     <div className="flex flex-col gap-1.5">
                       <input type="text" placeholder="Account Number" value={bankDetails.accountNo} onChange={e => setBankDetails({ ...bankDetails, accountNo: e.target.value })} className="w-full px-3 py-1.5 text-xs border rounded-xl bg-white" />
@@ -1243,30 +1493,23 @@ export default function App() {
                   )}
                 </div>
               )}
-
-              <button
-                type="submit"
-                disabled={submittingAction}
-                className="w-full py-3 bg-red-700 hover:bg-red-800 text-white font-black text-xs rounded-xl shadow-lg mt-1"
-              >
+              <button type="submit" disabled={submittingAction} className="w-full py-3 bg-red-700 hover:bg-red-800 text-white font-black text-xs rounded-xl shadow-lg mt-1">
                 {submittingAction ? 'Bheja ja raha hai...' : 'Request Confirm Karein'}
               </button>
             </form>
           </div>
         </div>
       )}
-            {/* 3-LINES SIDE DRAWER MENU */}
+
+      {/* 3-LINES SIDE DRAWER MENU */}
       {isDrawerOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 flex backdrop-blur-xs">
           <div className="w-72 bg-white h-full shadow-2xl p-5 flex flex-col justify-between animate-in slide-in-from-left duration-200">
             <div>
               <div className="flex justify-between items-center border-b pb-3 mb-4">
                 <h2 className="font-black text-base text-red-700 tracking-tight">Barijan Mart Menu</h2>
-                <button onClick={() => setIsDrawerOpen(false)} className="p-1 rounded-full bg-slate-100 text-slate-500">
-                  <X size={18} />
-                </button>
+                <button onClick={() => setIsDrawerOpen(false)} className="p-1 rounded-full bg-slate-100 text-slate-500"><X size={18} /></button>
               </div>
-
               {currentUser && (
                 <div className="p-3 bg-red-50 rounded-2xl mb-4 border border-red-100">
                   <p className="font-bold text-xs text-slate-800">{currentUser.name}</p>
@@ -1274,39 +1517,23 @@ export default function App() {
                   <p className="text-[10px] text-red-700 font-semibold mt-1">🏡 {currentUser.villageHouse || currentUser.village || 'Address pending in profile'}</p>
                 </div>
               )}
-
               <div className="flex flex-col gap-2">
-                <button onClick={() => { navigateTo('home'); setIsDrawerOpen(false); }} className="text-left py-2 px-3 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-700">🏠 Home Page</button>
-                <button onClick={() => { navigateTo('orders'); setIsDrawerOpen(false); }} className="text-left py-2 px-3 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-700">📦 Mere Orders</button>
-                <button onClick={() => { navigateTo('gift-card'); setIsDrawerOpen(false); }} className="text-left py-2 px-3 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-700">🎁 Gift Card & Offers</button>
-                <button onClick={() => { navigateTo('profile'); setIsDrawerOpen(false); }} className="text-left py-2 px-3 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-700">📍 Manage Delivery Address</button>
+                <button onClick={() => { setActiveTab('home'); setIsDrawerOpen(false); }} className="text-left py-2 px-3 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-700">🏠 Home Page</button>
+                <button onClick={() => { setActiveTab('orders'); setIsDrawerOpen(false); }} className="text-left py-2 px-3 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-700">📦 Mere Orders</button>
+                <button onClick={() => { setActiveTab('gift-card'); setIsDrawerOpen(false); }} className="text-left py-2 px-3 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-700">🎁 Gift Card & Offers</button>
+                <button onClick={() => { setActiveTab('profile'); setIsDrawerOpen(false); }} className="text-left py-2 px-3 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-700">📍 Manage Delivery Address</button>
               </div>
-
               <div className="mt-6 pt-4 border-t border-slate-100">
                 <p className="text-[11px] font-black text-slate-800 mb-2">Customer Service & Socials</p>
                 <div className="flex flex-col gap-2">
-                  <a href={"tel:" + socialLinks.support_phone} className="flex items-center gap-2 p-2 bg-slate-50 hover:bg-slate-100 rounded-xl text-xs font-bold text-slate-700">
-                    <PhoneCall size={14} className="text-red-700" />
-                    <span>Call Care: {socialLinks.support_phone}</span>
-                  </a>
-                  <a href={socialLinks.whatsapp_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 p-2 bg-emerald-50 hover:bg-emerald-100 rounded-xl text-xs font-bold text-emerald-800">
-                    <MessageCircle size={15} className="text-emerald-600" />
-                    <span>WhatsApp Official Support</span>
-                  </a>
-                  <a href={socialLinks.facebook_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 p-2 bg-blue-50 hover:bg-blue-100 rounded-xl text-xs font-bold text-blue-800">
-                    <Facebook size={15} className="text-blue-600" />
-                    <span>Facebook Page</span>
-                  </a>
-                  <a href={socialLinks.instagram_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 p-2 bg-pink-50 hover:bg-pink-100 rounded-xl text-xs font-bold text-pink-800">
-                    <Instagram size={15} className="text-pink-600" />
-                    <span>Instagram Profile</span>
-                  </a>
+                  <a href={"tel:" + socialLinks.support_phone} className="flex items-center gap-2 p-2 bg-slate-50 rounded-xl text-xs font-bold text-slate-700"><PhoneCall size={14} className="text-red-700" /><span>Call Care: {socialLinks.support_phone}</span></a>
+                  <a href={socialLinks.whatsapp_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 p-2 bg-emerald-50 rounded-xl text-xs font-bold text-emerald-800"><MessageCircle size={15} className="text-emerald-600" /><span>WhatsApp Support</span></a>
+                  <a href={socialLinks.facebook_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 p-2 bg-blue-50 rounded-xl text-xs font-bold text-blue-800"><Facebook size={15} className="text-blue-600" /><span>Facebook Page</span></a>
+                  <a href={socialLinks.instagram_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 p-2 bg-pink-50 rounded-xl text-xs font-bold text-pink-800"><Instagram size={15} className="text-pink-600" /><span>Instagram Profile</span></a>
                 </div>
               </div>
             </div>
-            <div className="text-[10px] text-slate-400 text-center border-t pt-3">
-              Barijan Mart v2.5 • Direct Rural Doorstep
-            </div>
+            <div className="text-[10px] text-slate-400 text-center border-t pt-3">Barijan Mart v2.6 • Direct Rural Doorstep</div>
           </div>
         </div>
       )}
@@ -1319,23 +1546,21 @@ export default function App() {
               <Menu size={22} className="stroke-[2.5]" />
             </button>
             <div>
-              <h1 className="text-xl font-black tracking-tight leading-none text-white drop-shadow-sm font-sans">
-                Barijan Mart
-              </h1>
+              <h1 className="text-xl font-black tracking-tight leading-none text-white drop-shadow-sm">Barijan Mart</h1>
               <p className="text-[11px] text-red-100 font-bold mt-1 flex items-center gap-1">
                 📍 {currentUser?.villageHouse || currentUser?.village || 'Direct Village Doorstep'}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => { if (!currentUser) { setAuthMode('login'); setIsAuthOpen(true); } else navigateTo('wishlist'); }} className="p-2 bg-white/10 hover:bg-white/20 active:scale-95 rounded-full relative transition shadow-sm">
+            <button onClick={() => { if (!currentUser) { setAuthMode('login'); setIsAuthOpen(true); } else setActiveTab('wishlist'); }} className="p-2 bg-white/10 hover:bg-white/20 active:scale-95 rounded-full relative transition shadow-sm">
               <Heart size={18} className={wishlist.length > 0 ? "fill-white text-white" : "text-white"} />
               {wishlist.length > 0 && <span className="absolute -top-1 -right-1 bg-yellow-400 text-slate-900 text-[9px] w-4 h-4 rounded-full flex items-center justify-center font-black shadow">{wishlist.length}</span>}
             </button>
           </div>
         </div>
 
-        {/* SEARCH BAR WITH AUTO-SUGGESTIONS DROPDOWN */}
+        {/* SEARCH BAR WITH AUTO-DISMISS SUGGESTIONS */}
         <div className="mt-3 relative">
           <Search className="absolute left-3.5 top-2.5 text-slate-400" size={16} />
           <input 
@@ -1343,24 +1568,21 @@ export default function App() {
             placeholder="Search groceries, clothing, trending items..." 
             value={searchQuery}
             onFocus={() => setShowSearchSuggestions(true)}
+            onBlur={() => setTimeout(() => setShowSearchSuggestions(false), 200)}
             onChange={(e) => { setSearchQuery(e.target.value); setShowSearchSuggestions(true); }}
             className="w-full pl-10 pr-8 py-2.5 bg-white rounded-2xl text-xs font-semibold text-slate-900 shadow-inner outline-none placeholder-slate-400 focus:ring-2 focus:ring-red-400 transition"
           />
           {searchQuery && (
-            <button onClick={() => { setSearchQuery(''); setShowSearchSuggestions(false); }} className="absolute right-3 top-3 text-slate-400">
-              <X size={14} />
-            </button>
+            <button onClick={() => { setSearchQuery(''); setShowSearchSuggestions(false); }} className="absolute right-3 top-3 text-slate-400"><X size={14} /></button>
           )}
 
-          {showSearchSuggestions && searchSuggestions.length > 0 && (
+          {showSearchSuggestions && searchQuery.trim().length > 0 && searchSuggestions.length > 0 && (
             <div className="absolute top-11 left-0 right-0 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden divide-y divide-slate-100">
               {searchSuggestions.map((sug) => (
                 <div 
                   key={sug.id}
-                  onClick={() => {
-                    handleOpenProductDetail(sug);
-                    setShowSearchSuggestions(false);
-                  }}
+                  onMouseDown={() => handleOpenProductDetail(sug)}
+                  onClick={() => handleOpenProductDetail(sug)}
                   className="p-2.5 flex items-center gap-2.5 hover:bg-slate-50 cursor-pointer active:bg-slate-100 transition"
                 >
                   <img src={sug.images?.[0] || 'https://via.placeholder.com/40'} alt={sug.title} className="w-9 h-9 rounded-lg object-contain bg-slate-100 shrink-0" />
@@ -1375,7 +1597,7 @@ export default function App() {
           )}
         </div>
       </header>
-            <main className="p-3.5 flex-1">
+            <main className="p-3.5 flex-1" onClick={() => showSearchSuggestions && setShowSearchSuggestions(false)}>
         {/* PRODUCT DETAIL SCREEN */}
         {activeTab === 'product-detail' && selectedProduct && (() => {
           const currentCategory = getAutoCategory(selectedProduct);
@@ -1387,7 +1609,7 @@ export default function App() {
           return (
             <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-200">
               <button 
-                onClick={() => navigateTo('home')} 
+                onClick={() => setActiveTab('home')} 
                 className="mb-3 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl flex items-center gap-1 active:scale-95 transition"
               >
                 <ArrowLeft size={14} /> Back to Products
@@ -1437,7 +1659,7 @@ export default function App() {
                   </div>
                 )}
 
-                {/* SIZES AUTO-WRAP TO NEXT LINE (FLEX-WRAP: NO SCROLL OVERFLOW BUG) */}
+                {/* SIZES AUTO-WRAP TO NEXT LINE (FLEX-WRAP) */}
                 {isFashionProduct(selectedProduct) && selectedProduct.sizes && selectedProduct.sizes.length > 0 && (
                   <div className="mt-3">
                     <span className="text-xs font-bold text-slate-800 block mb-1.5">Select Size:</span>
@@ -1455,7 +1677,7 @@ export default function App() {
                   </div>
                 )}
 
-                {/* FLIPKART STYLE PRODUCT DETAILS WITH SEE MORE / SEE LESS */}
+                {/* FLIPKART STYLE PRODUCT DETAILS */}
                 <div className="mt-4 p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col gap-2">
                   <span className="font-black text-xs text-slate-900">Product details</span>
                   <div className="grid grid-cols-2 gap-2 text-xs">
@@ -1472,15 +1694,12 @@ export default function App() {
                   <p className={`text-xs text-slate-600 leading-relaxed whitespace-pre-line mt-1 ${showFullDetails ? '' : 'line-clamp-2'}`}>
                     {selectedProduct.description}
                   </p>
-                  <button 
-                    onClick={() => setShowFullDetails(!showFullDetails)} 
-                    className="text-red-700 text-xs font-black flex items-center gap-0.5 mt-1 self-start"
-                  >
+                  <button onClick={() => setShowFullDetails(!showFullDetails)} className="text-red-700 text-xs font-black flex items-center gap-0.5 mt-1 self-start">
                     {showFullDetails ? <>See less <ChevronUp size={13} /></> : <>See more <ChevronDown size={13} /></>}
                   </button>
                 </div>
 
-                {/* ESTIMATED DELIVERY BADGE */}
+                {/* ESTIMATED DELIVERY & RULES */}
                 <div className="mt-3 flex items-center justify-between p-3 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs">
                   <div className="flex items-center gap-2">
                     <span className="p-1.5 bg-emerald-600 text-white rounded-xl"><Truck size={16} /></span>
@@ -1492,7 +1711,6 @@ export default function App() {
                   <span className="text-[10px] font-black bg-emerald-200/80 text-emerald-900 px-2.5 py-1 rounded-lg">Fast Dispatch</span>
                 </div>
 
-                {/* STORE RULES */}
                 <div className="mt-2.5 p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col gap-2 text-xs">
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Store Rules</p>
                   <div className="flex items-center justify-between border-b border-slate-200/70 pb-2">
@@ -1522,11 +1740,12 @@ export default function App() {
                 </div>
 
                 <div className="flex gap-2.5 mt-4">
-                  <button onClick={() => handleAddToCart(selectedProduct)} className="flex-1 py-3 bg-red-50 hover:bg-red-100 text-red-700 font-black text-xs rounded-xl active:scale-95 transition">Add to Cart</button>
-                  <button onClick={() => handleInitiateBuyNow(selectedProduct)} className="flex-1 py-3 bg-red-700 hover:bg-red-800 text-white font-black text-xs rounded-xl active:scale-95 shadow-lg transition">Buy Now</button>
+                  <button type="button" onClick={() => handleAddToCart(selectedProduct)} className="flex-1 py-3.5 bg-red-50 hover:bg-red-100 text-red-700 font-black text-xs rounded-xl active:scale-95 transition">Add to Cart</button>
+                  <button type="button" onClick={() => handleInitiateBuyNow(selectedProduct)} className="flex-1 py-3.5 bg-red-700 hover:bg-red-800 text-white font-black text-xs rounded-xl active:scale-95 shadow-lg transition">Buy Now</button>
                 </div>
               </div>
-                            {/* --- SIMILAR PRODUCTS SECTION AT THE BOTTOM --- */}
+
+              {/* SIMILAR PRODUCTS SECTION AT THE BOTTOM */}
               {similarItems.length > 0 && (
                 <div className="mt-8 pt-6 border-t border-slate-200">
                   <div className="flex items-center justify-between mb-3">
@@ -1534,11 +1753,8 @@ export default function App() {
                       <h3 className="text-sm font-black text-slate-900 tracking-tight">Similar Products</h3>
                       <p className="text-[10px] text-slate-500 font-medium">Iske jaise aur milte-julte saman</p>
                     </div>
-                    <span className="text-[10px] font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded-md">
-                      {similarItems.length} Products
-                    </span>
+                    <span className="text-[10px] font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded-md">{similarItems.length} Products</span>
                   </div>
-
                   <div className="grid grid-cols-2 gap-2.5">
                     {similarItems.map(sim => {
                       const discount = sim.mrp > sim.price ? Math.round(((sim.mrp - sim.price) / sim.mrp) * 100) : 0;
@@ -1556,11 +1772,7 @@ export default function App() {
                         >
                           <div className="relative w-full h-44 bg-slate-50">
                             <img src={sim.images?.[0]} alt={sim.title} className="w-full h-full object-cover" />
-                            {discount > 0 && (
-                              <span className="absolute top-1.5 left-1.5 bg-red-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded shadow-xs">
-                                {discount}% OFF
-                              </span>
-                            )}
+                            {discount > 0 && <span className="absolute top-1.5 left-1.5 bg-red-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded">{discount}% OFF</span>}
                           </div>
                           <div className="p-2 flex flex-col justify-between flex-1">
                             <h4 className="font-bold text-xs text-slate-800 line-clamp-1">{sim.title}</h4>
@@ -1578,38 +1790,27 @@ export default function App() {
             </div>
           );
         })()}
-
-        {/* HOME SCREEN WITH ADS SLIDER, MEESHO CATEGORIES & MEESHO LOADER */}
+                      {/* HOME SCREEN WITH ADS SLIDER (IMAGE/TEXT), MEESHO CATEGORIES & 'B' LOADER */}
         {activeTab === 'home' && (
           <div>
             {/* 1. TOP RUNNING ADS PROMO BANNER CAROUSEL */}
-            <div className="relative w-full overflow-hidden rounded-2xl mb-3 shadow-xs bg-slate-900">
-              <div className={`w-full h-36 flex items-center justify-between p-4 text-white bg-gradient-to-r ${banners[activeBannerIdx]?.bg || 'from-red-800 to-rose-700'} transition-all duration-500`}>
-                <div className="flex-1 pr-2">
-                  <span className="bg-yellow-400 text-slate-900 text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">
-                    Exclusive Rural Offer
-                  </span>
-                  <h3 className="text-base font-black mt-1 leading-tight text-white drop-shadow-sm line-clamp-1">
-                    {banners[activeBannerIdx]?.title || 'Barijan Mela Offers'}
-                  </h3>
-                  <p className="text-[11px] text-red-100 font-medium mt-0.5 line-clamp-1">
-                    {banners[activeBannerIdx]?.sub || 'Direct village doorstep delivery par chhoot'}
-                  </p>
+            <div className="relative w-full overflow-hidden rounded-2xl mb-3 shadow-xs bg-slate-900 h-36">
+              {banners[activeBannerIdx]?.image_url ? (
+                <img src={banners[activeBannerIdx].image_url} alt="Offer Banner" className="w-full h-full object-cover" />
+              ) : (
+                <div className={`w-full h-full flex items-center justify-between p-4 text-white bg-gradient-to-r ${banners[activeBannerIdx]?.bg || 'from-red-800 to-rose-700'} transition-all duration-500`}>
+                  <div className="flex-1 pr-2">
+                    <span className="bg-yellow-400 text-slate-900 text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">Exclusive Rural Offer</span>
+                    <h3 className="text-base font-black mt-1 leading-tight text-white drop-shadow-sm line-clamp-1">{banners[activeBannerIdx]?.title || 'Barijan Mela Offers'}</h3>
+                    <p className="text-[11px] text-red-100 font-medium mt-0.5 line-clamp-1">{banners[activeBannerIdx]?.sub || 'Direct village doorstep delivery par chhoot'}</p>
+                  </div>
+                  <div className="text-3xl font-black text-white/30 tracking-widest pl-2 select-none">BMART</div>
                 </div>
-                <div className="text-3xl font-black text-white/30 tracking-widest pl-2 select-none">
-                  BMART
-                </div>
-              </div>
-              
-              {/* Carousel Indicator Dots */}
+              )}
               {banners.length > 1 && (
                 <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5">
                   {banners.map((_, idx) => (
-                    <span 
-                      key={idx} 
-                      onClick={() => setActiveBannerIdx(idx)}
-                      className={`h-1.5 rounded-full transition-all cursor-pointer ${activeBannerIdx === idx ? 'w-5 bg-white' : 'w-1.5 bg-white/40'}`} 
-                    />
+                    <span key={idx} onClick={() => setActiveBannerIdx(idx)} className={`h-1.5 rounded-full transition-all cursor-pointer ${activeBannerIdx === idx ? 'w-5 bg-white' : 'w-1.5 bg-white/40'}`} />
                   ))}
                 </div>
               )}
@@ -1623,23 +1824,14 @@ export default function App() {
                   return (
                     <button
                       key={cat.id}
+                      type="button"
                       onClick={() => setSelectedCategory(cat.id)}
                       className="flex flex-col items-center w-16 text-center group active:scale-95 transition shrink-0"
                     >
-                      <div className={`w-14 h-14 rounded-full p-0.5 border-2 transition ${
-                        isSelected ? 'border-red-700 ring-2 ring-red-200 shadow-md scale-105' : 'border-slate-200 group-hover:border-slate-400'
-                      }`}>
-                        <img 
-                          src={cat.image} 
-                          alt={cat.name} 
-                          className="w-full h-full object-cover rounded-full bg-slate-100" 
-                        />
+                      <div className={`w-14 h-14 rounded-full p-0.5 border-2 transition ${isSelected ? 'border-red-700 ring-2 ring-red-200 shadow-md scale-105' : 'border-slate-200'}`}>
+                        <img src={cat.image} alt={cat.name} className="w-full h-full object-cover rounded-full bg-slate-100" />
                       </div>
-                      <span className={`text-[10px] font-bold mt-1.5 leading-tight truncate w-full ${
-                        isSelected ? 'text-red-700 font-black' : 'text-slate-700'
-                      }`}>
-                        {cat.name}
-                      </span>
+                      <span className={`text-[10px] font-bold mt-1.5 leading-tight truncate w-full ${isSelected ? 'text-red-700 font-black' : 'text-slate-700'}`}>{cat.name}</span>
                     </button>
                   );
                 })}
@@ -1652,54 +1844,34 @@ export default function App() {
                 /* MEESHO-STYLE PURE 'B' LOGO LOADER (NO BOX, NO TEXT) */
                 <div className="col-span-2 flex items-center justify-center py-44">
                   <div className="relative flex items-center justify-center select-none">
-                    <span className="absolute text-5xl font-black text-red-300/40 animate-ping">
-                      B
-                    </span>
-                    <span className="relative text-5xl font-black text-red-700 tracking-tighter animate-pulse drop-shadow-sm">
-                      B
-                    </span>
+                    <span className="absolute text-5xl font-black text-red-300/40 animate-ping">B</span>
+                    <span className="relative text-5xl font-black text-red-700 tracking-tighter animate-pulse drop-shadow-sm">B</span>
                   </div>
                 </div>
               ) : filteredProducts.length === 0 ? (
-                <div className="col-span-2 text-center py-16 text-xs text-slate-400 font-bold bg-white rounded-2xl p-6 border border-dashed border-slate-300">
-                  Koi product uplabdh nahi hai.
-                </div>
+                <div className="col-span-2 text-center py-16 text-xs text-slate-400 font-bold bg-white rounded-2xl p-6 border border-dashed border-slate-300">Koi product uplabdh nahi hai.</div>
               ) : (
                 filteredProducts.map(p => {
                   const discountPercent = p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0;
                   return (
                     <div 
                       key={p.id} 
-                      onClick={() => { 
-                        setSelectedProduct(p); 
-                        setActiveImageIndex(0); 
-                        setSelectedSize(p.sizes?.[0] || ''); 
-                        setSelectedColor(p.colors?.[0] || ''); 
-                        navigateTo('product-detail'); 
-                      }}
+                      onClick={() => handleOpenProductDetail(p)}
                       className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col cursor-pointer active:scale-[0.98] transition hover:shadow-md"
                     >
-                      {/* BADI VERTICAL PHOTO (SHOPSY STYLE ASPECT 3:4) */}
                       <div className="relative w-full h-56 bg-slate-50 overflow-hidden">
-                        <img 
-                          src={p.images?.[0] || 'https://via.placeholder.com/300'} 
-                          alt={p.title} 
-                          className="w-full h-full object-cover" 
-                        />
-
-                        {/* FLOATING WISHLIST HEART ICON */}
+                        <img src={p.images?.[0] || 'https://via.placeholder.com/300'} alt={p.title} className="w-full h-full object-cover" />
                         <button 
+                          type="button"
                           onClick={(e) => { e.stopPropagation(); toggleWishlist(p); }} 
-                          className="absolute top-2 right-2 w-7 h-7 bg-white/90 backdrop-blur-md rounded-full flex items-center justify-center shadow-sm text-slate-600 active:scale-90 transition"
+                          className="absolute top-2 right-2 w-7 h-7 bg-white/90 backdrop-blur-md rounded-full flex items-center justify-center shadow-sm text-slate-600 active:scale-90 transition z-10"
                         >
                           <Heart size={14} className={wishlist.some(w => w.id === p.id) ? "fill-red-600 text-red-600" : ""} />
                         </button>
                       </div>
 
-                      {/* CLEAN DETAILS (NO EXTERNAL CART/BUY BUTTONS) */}
                       <div className="p-2.5 flex flex-col justify-between flex-1 bg-white">
                         <h3 className="font-semibold text-xs text-slate-800 line-clamp-1 leading-snug">{p.title}</h3>
-                        
                         <div className="mt-1 flex items-baseline gap-1.5 flex-wrap">
                           <span className="font-black text-sm text-slate-900">₹{p.price}</span>
                           {p.mrp > p.price && (
@@ -1709,7 +1881,6 @@ export default function App() {
                             </>
                           )}
                         </div>
-
                         <p className="text-[10px] text-slate-400 font-medium mt-0.5">Free Delivery</p>
                       </div>
                     </div>
@@ -1719,51 +1890,38 @@ export default function App() {
             </div>
           </div>
         )}
-                      {/* WISHLIST SCREEN */}
+
+        {/* WISHLIST SCREEN */}
         {activeTab === 'wishlist' && (
           <div>
-            <h2 className="text-sm font-black text-slate-900 mb-3 flex items-center gap-1.5">
-              <Heart size={16} className="text-red-600 fill-red-600" /> Wishlist ({wishlist.length})
-            </h2>
+            <h2 className="text-sm font-black text-slate-900 mb-3 flex items-center gap-1.5"><Heart size={16} className="text-red-600 fill-red-600" /> Wishlist ({wishlist.length})</h2>
             {wishlist.length === 0 ? (
               <p className="text-center py-20 text-xs font-bold text-slate-400">Wishlist mein koi product nahi hai.</p>
             ) : (
               <div className="grid grid-cols-2 gap-3">
                 {wishlist.map(p => (
                   <div key={p.id} className="bg-white rounded-2xl border p-2.5 shadow-sm relative flex flex-col justify-between">
-                    <button 
-                      onClick={(e) => { e.stopPropagation(); handleUnlistWishlist(p.id); }}
-                      className="absolute top-2 right-2 p-1 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-full shadow-xs transition z-10"
-                      title="Wishlist se unlist karein"
-                    >
-                      <Trash2 size={13} />
-                    </button>
-
-                    {/* Clickable Photo & Title */}
+                    <button onClick={(e) => { e.stopPropagation(); handleUnlistWishlist(p.id); }} className="absolute top-2 right-2 p-1 bg-rose-50 text-rose-600 rounded-full z-10"><Trash2 size={13} /></button>
                     <div onClick={() => handleOpenProductDetail(p)} className="cursor-pointer active:opacity-80">
                       <img src={p.images?.[0]} className="w-full h-32 object-contain rounded-xl bg-slate-50" alt={p.title} />
                       <h4 className="font-bold text-xs truncate mt-2 text-slate-900">{p.title}</h4>
                       <p className="font-black text-xs text-red-700">₹{p.price}</p>
                     </div>
-
-                    <button onClick={() => handleAddToCart(p)} className="w-full mt-2 py-1.5 bg-red-50 text-red-700 font-extrabold text-[11px] rounded-lg active:scale-95 transition">
-                      Move to Cart
-                    </button>
+                    <button onClick={() => handleAddToCart(p)} className="w-full mt-2 py-1.5 bg-red-50 text-red-700 font-extrabold text-[11px] rounded-lg active:scale-95 transition">Move to Cart</button>
                   </div>
                 ))}
               </div>
             )}
           </div>
         )}
-
-        {/* CART SCREEN WITH CLICKABLE PRODUCTS */}
+                      {/* CART SCREEN WITH CLICKABLE PRODUCTS */}
         {activeTab === 'cart' && (
           <div>
             <h2 className="text-sm font-black text-slate-900 mb-3 flex items-center gap-1.5"><ShoppingCart size={16} className="text-red-700" /> Aapka Cart ({cart.length})</h2>
             {cart.length === 0 ? (
               <div className="text-center py-20 bg-white rounded-3xl p-6 border border-slate-200">
                 <ShoppingCart size={40} className="mx-auto text-slate-300 mb-2" /><p className="text-xs font-bold text-slate-400">Aapka cart khaali hai</p>
-                <button onClick={() => navigateTo('home')} className="mt-4 px-4 py-2 bg-red-700 text-white text-xs font-bold rounded-xl shadow-md">Shopping Shuru Karein</button>
+                <button onClick={() => setActiveTab('home')} className="mt-4 px-4 py-2 bg-red-700 text-white text-xs font-bold rounded-xl shadow-md">Shopping Shuru Karein</button>
               </div>
             ) : (
               <div className="flex flex-col gap-3">
@@ -1771,35 +1929,18 @@ export default function App() {
                   const minQ = getMinQty(item);
                   return (
                     <div key={idx} className="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
-                      {/* Clickable Photo */}
-                      <img 
-                        src={item.images?.[0]} 
-                        alt={item.title}
-                        onClick={() => handleOpenProductDetail(item)}
-                        className="w-16 h-16 rounded-xl object-contain bg-slate-100 cursor-pointer hover:scale-105 active:scale-95 transition shrink-0" 
-                      />
-
+                      <img src={item.images?.[0]} alt={item.title} onClick={() => handleOpenProductDetail(item)} className="w-16 h-16 rounded-xl object-contain bg-slate-100 cursor-pointer shrink-0" />
                       <div className="flex-1 min-w-0">
-                        {/* Clickable Title */}
-                        <h4 
-                          onClick={() => handleOpenProductDetail(item)}
-                          className="font-bold text-xs text-slate-900 truncate cursor-pointer hover:text-red-700 active:opacity-70"
-                        >
-                          {item.title}
-                        </h4>
-                        <p className="text-[11px] text-slate-500">{item.size ? `Size: ${item.size} | ` : ''}₹{item.price} each</p>
+                        <h4 onClick={() => handleOpenProductDetail(item)} className="font-bold text-xs text-slate-900 truncate cursor-pointer hover:text-red-700">{item.title}</h4>
+                        <p className="text-[11px] text-slate-500">{item.size ? `Size: ${item.size} | ` : ''}{item.color ? `Color: ${item.color} | ` : ''}₹{item.price} each</p>
                         {minQ > 1 && <p className="text-[10px] text-red-600 font-bold">Min requirement: {minQ} items</p>}
-
                         <div className="flex items-center gap-2 mt-2">
-                          <button onClick={() => updateCartQty(item.id, item.size, -1)} className="p-1 bg-slate-100 rounded-md"><Minus size={12} /></button>
+                          <button onClick={() => updateCartQty(item.id, item.size, item.color, -1)} className="p-1 bg-slate-100 rounded-md"><Minus size={12} /></button>
                           <span className="text-xs font-black text-slate-800">{item.quantity}</span>
-                          <button onClick={() => updateCartQty(item.id, item.size, 1)} className="p-1 bg-slate-100 rounded-md"><Plus size={12} /></button>
+                          <button onClick={() => updateCartQty(item.id, item.size, item.color, 1)} className="p-1 bg-slate-100 rounded-md"><Plus size={12} /></button>
                         </div>
                       </div>
-
-                      <button onClick={() => updateCartQty(item.id, item.size, -item.quantity)} className="text-red-500 p-2">
-                        <Trash2 size={16} />
-                      </button>
+                      <button onClick={() => updateCartQty(item.id, item.size, item.color, -item.quantity)} className="text-red-500 p-2"><Trash2 size={16} /></button>
                     </div>
                   );
                 })}
@@ -1808,61 +1949,36 @@ export default function App() {
                   <div className="flex justify-between text-xs py-1 text-slate-600"><span>Advance Delivery Fee:</span><b className="text-red-700">₹{totalDeliveryFee}</b></div>
                   <div className="border-t my-2"></div>
                   <div className="flex justify-between text-sm font-black text-slate-900"><span>Total Due (COD):</span><span>₹{totalProductAmount}</span></div>
-                  <button onClick={() => { setCheckoutProduct(null); setIsCheckoutOpen(true); }} className="w-full mt-4 py-3 bg-red-700 hover:bg-red-800 text-white font-extrabold text-xs rounded-xl shadow-lg transition">Checkout ({cart.length} Items)</button>
+                  <button onClick={() => { if (!currentUser) { setAuthMode('login'); setIsAuthOpen(true); } else { setCheckoutProduct(null); setIsCheckoutOpen(true); } }} className="w-full mt-4 py-3 bg-red-700 hover:bg-red-800 text-white font-extrabold text-xs rounded-xl shadow-lg transition">Checkout ({cart.length} Items)</button>
                 </div>
               </div>
             )}
           </div>
         )}
 
-        {/* ORDERS TAB - CLEAN CLICKABLE CARDS */}
+        {/* ORDERS TAB */}
         {activeTab === 'orders' && (
           <div>
-            <h2 className="text-sm font-black text-slate-900 mb-3 flex items-center gap-1.5">
-              <Package size={16} className="text-red-700" /> Mere Orders
-            </h2>
+            <h2 className="text-sm font-black text-slate-900 mb-3 flex items-center gap-1.5"><Package size={16} className="text-red-700" /> Mere Orders</h2>
             {!currentUser ? (
               <div className="text-center py-20 bg-white rounded-3xl p-6 border"><p className="text-xs font-bold text-slate-400">Orders dekhne ke liye pehle Login karein.</p></div>
             ) : myOrders.filter(o => o.id && o.customer_phone).length === 0 ? (
-              <div className="text-center py-20 bg-white rounded-3xl p-6 border border-slate-200">
-                <Package size={36} className="mx-auto text-slate-300 mb-2" />
-                <p className="text-xs font-bold text-slate-400">Aapka koi purana order nahi hai.</p>
-              </div>
+              <div className="text-center py-20 bg-white rounded-3xl p-6 border border-slate-200"><Package size={36} className="mx-auto text-slate-300 mb-2" /><p className="text-xs font-bold text-slate-400">Aapka koi purana order nahi hai.</p></div>
             ) : (
               <div className="flex flex-col gap-3">
                 {myOrders.filter(o => o.id && o.customer_phone).map((o) => {
                   const formattedDate = o.created_at ? new Date(o.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Recently Placed';
                   const orderItems = Array.isArray(o.items) ? o.items : [];
-                  
                   return (
-                    <div 
-                      key={o.id} 
-                      onClick={() => setActiveOrderDetail(o)} 
-                      className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs flex flex-col gap-2.5 cursor-pointer hover:border-red-300 active:scale-[0.99] transition"
-                    >
+                    <div key={o.id} onClick={() => setActiveOrderDetail(o)} className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs flex flex-col gap-2.5 cursor-pointer hover:border-red-300 active:scale-[0.99] transition">
                       <div className="flex justify-between items-start border-b pb-2">
-                        <div>
-                          <span className="font-black text-xs text-red-700">#{o.id}</span>
-                          <p className="text-[10px] text-slate-400 mt-0.5">{formattedDate}</p>
-                        </div>
-                        <span className={"text-[10px] font-black px-2.5 py-1 rounded-full " + (
-                          o.status === 'Cancel Approved' || o.status === 'Cancelled' ? 'bg-rose-100 text-rose-700' :
-                          o.status === 'Delivered' ? 'bg-emerald-100 text-emerald-700' :
-                          o.status && o.status.includes('Requested') ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700'
-                        )}>
-                          {o.status || 'Order Placed'}
-                        </span>
+                        <div><span className="font-black text-xs text-red-700">#{o.id}</span><p className="text-[10px] text-slate-400 mt-0.5">{formattedDate}</p></div>
+                        <span className={"text-[10px] font-black px-2.5 py-1 rounded-full " + (o.status === 'Cancel Approved' || o.status === 'Cancelled' ? 'bg-rose-100 text-rose-700' : o.status === 'Delivered' ? 'bg-emerald-100 text-emerald-700' : o.status && o.status.includes('Requested') ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700')}>{o.status || 'Order Placed'}</span>
                       </div>
-                      
-                      {/* Products Summary Preview */}
                       <div className="py-1 flex flex-col gap-2">
                         {orderItems.map((it, i) => (
                           <div key={i} className="flex items-center gap-2.5">
-                            <img 
-                              src={it.images?.[0] || 'https://via.placeholder.com/80'} 
-                              alt={it.title}
-                              className="w-12 h-12 rounded-xl object-contain bg-slate-50 border shrink-0" 
-                            />
+                            <img src={it.images?.[0] || 'https://via.placeholder.com/80'} alt={it.title} className="w-12 h-12 rounded-xl object-contain bg-slate-50 border shrink-0" />
                             <div className="flex-1 min-w-0">
                               <h5 className="font-bold text-xs text-slate-900 truncate">{it.title}</h5>
                               <p className="text-[10px] text-slate-500 mt-0.5">{it.size ? `Size: ${it.size} | ` : ''}Qty: {it.quantity || 1}</p>
@@ -1871,12 +1987,9 @@ export default function App() {
                           </div>
                         ))}
                       </div>
-
                       <div className="border-t pt-2 flex justify-between items-center text-[11px]">
                         <span className="text-slate-500">COD Due: <b className="text-slate-900">₹{o.total_price || 0}</b></span>
-                        <span className="text-red-700 font-extrabold flex items-center gap-1 text-[11px]">
-                          View Details & Tracking <RightIcon size={13} />
-                        </span>
+                        <span className="text-red-700 font-extrabold flex items-center gap-1 text-[11px]">View Details & Tracking <RightIcon size={13} /></span>
                       </div>
                     </div>
                   );
@@ -1885,7 +1998,8 @@ export default function App() {
             )}
           </div>
         )}
-                      {/* PROFILE TAB */}
+
+        {/* PROFILE TAB */}
         {activeTab === 'profile' && (
           <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col gap-4">
             <h2 className="text-sm font-black text-slate-900">User Profile</h2>
@@ -1896,13 +2010,10 @@ export default function App() {
                     {currentUser.avatar ? (
                       <img src={currentUser.avatar} alt="Avatar" className="w-14 h-14 rounded-full object-cover border-2 border-red-500 shadow-sm" />
                     ) : (
-                      <div className="w-14 h-14 rounded-full bg-red-200 border-2 border-red-400 flex items-center justify-center font-black text-lg text-red-700">
-                        {currentUser.name.charAt(0)}
-                      </div>
+                      <div className="w-14 h-14 rounded-full bg-red-200 border-2 border-red-400 flex items-center justify-center font-black text-lg text-red-700">{currentUser.name.charAt(0)}</div>
                     )}
                     <label className="absolute bottom-0 right-0 bg-red-700 text-white p-1 rounded-full cursor-pointer shadow">
-                      <Camera size={11} />
-                      <input type="file" accept="image/*" className="hidden" onChange={handleProfilePhotoSelect} />
+                      <Camera size={11} /><input type="file" accept="image/*" className="hidden" onChange={handleProfilePhotoSelect} />
                     </label>
                   </div>
                   <div>
@@ -1915,68 +2026,26 @@ export default function App() {
                 <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
                   <div className="flex justify-between items-center mb-2">
                     <span className="font-black text-xs text-slate-900 flex items-center gap-1.5"><MapPin size={13} className="text-red-700" /> Saved Delivery Address</span>
-                    <button onClick={() => setIsEditingAddress(!isEditingAddress)} className="text-red-700 font-bold text-[11px] flex items-center gap-1">
-                      <Edit3 size={12} /> {isEditingAddress ? 'Cancel' : 'Edit Address'}
-                    </button>
+                    <button onClick={() => setIsEditingAddress(!isEditingAddress)} className="text-red-700 font-bold text-[11px] flex items-center gap-1"><Edit3 size={12} /> {isEditingAddress ? 'Cancel' : 'Edit Address'}</button>
                   </div>
-
                   {isEditingAddress ? (
                     <form onSubmit={handleSaveProfileAddress} className="flex flex-col gap-2 mt-2">
-                      <input 
-                        type="text" 
-                        placeholder="Village / House No. / Landmark *" 
-                        value={addressForm.villageHouse} 
-                        onChange={e => setAddressForm({ ...addressForm, villageHouse: e.target.value })} 
-                        className="w-full px-3 py-2 text-xs border rounded-xl bg-white" 
-                      />
-
-                      <input 
-                        type="text" 
-                        placeholder="Ward No. / Road Name *" 
-                        value={addressForm.wardRoad} 
-                        onChange={e => setAddressForm({ ...addressForm, wardRoad: e.target.value })} 
-                        className="w-full px-3 py-2 text-xs border rounded-xl bg-white" 
-                      />
-
+                      <input type="text" placeholder="Village / House No. / Landmark *" value={addressForm.villageHouse} onChange={e => setAddressForm({ ...addressForm, villageHouse: e.target.value })} className="w-full px-3 py-2 text-xs border rounded-xl bg-white" />
+                      <input type="text" placeholder="Ward No. / Road Name *" value={addressForm.wardRoad} onChange={e => setAddressForm({ ...addressForm, wardRoad: e.target.value })} className="w-full px-3 py-2 text-xs border rounded-xl bg-white" />
                       <div className="grid grid-cols-2 gap-2">
-                        <select 
-                          value={addressForm.district} 
-                          onChange={e => setAddressForm({ ...addressForm, district: e.target.value, block: '' })} 
-                          className="w-full px-2.5 py-2 text-xs border rounded-xl bg-white font-medium" 
-                        >
+                        <select value={addressForm.district} onChange={e => setAddressForm({ ...addressForm, district: e.target.value, block: '' })} className="w-full px-2.5 py-2 text-xs border rounded-xl bg-white font-medium">
                           <option value="">-- District (जिला) * --</option>
                           {allowedDistricts.map((d, i) => <option key={i} value={d}>{d}</option>)}
                         </select>
-
-                        <select 
-                          value={addressForm.block} 
-                          disabled={!addressForm.district}
-                          onChange={e => setAddressForm({ ...addressForm, block: e.target.value })} 
-                          className="w-full px-2.5 py-2 text-xs border rounded-xl bg-white font-medium" 
-                        >
+                        <select value={addressForm.block} disabled={!addressForm.district} onChange={e => setAddressForm({ ...addressForm, block: e.target.value })} className="w-full px-2.5 py-2 text-xs border rounded-xl bg-white font-medium">
                           <option value="">-- Block (प्रखंड) * --</option>
                           {allowedBlocksForDistrict(addressForm.district).map((b, i) => <option key={i} value={b}>{b}</option>)}
                         </select>
                       </div>
-
                       <div className="grid grid-cols-2 gap-2">
-                        <input 
-                          type="text" 
-                          placeholder="Panchayat" 
-                          value={addressForm.panchayat} 
-                          onChange={e => setAddressForm({ ...addressForm, panchayat: e.target.value })} 
-                          className="w-full px-3 py-1.5 text-xs border rounded-xl bg-white" 
-                        />
-                        <input 
-                          type="tel" 
-                          maxLength={6}
-                          placeholder="PIN Code *" 
-                          value={addressForm.pincode} 
-                          onChange={e => setAddressForm({ ...addressForm, pincode: e.target.value.replace(/\D/g, '') })} 
-                          className="w-full px-3 py-1.5 text-xs border rounded-xl bg-white font-mono" 
-                        />
+                        <input type="text" placeholder="Panchayat" value={addressForm.panchayat} onChange={e => setAddressForm({ ...addressForm, panchayat: e.target.value })} className="w-full px-3 py-1.5 text-xs border rounded-xl bg-white" />
+                        <input type="tel" maxLength={6} placeholder="PIN Code *" value={addressForm.pincode} onChange={e => setAddressForm({ ...addressForm, pincode: e.target.value.replace(/\D/g, '') })} className="w-full px-3 py-1.5 text-xs border rounded-xl bg-white font-mono" />
                       </div>
-
                       <button type="submit" className="py-2.5 bg-red-700 text-white font-bold text-xs rounded-xl shadow-sm mt-1">Save Address</button>
                     </form>
                   ) : (
@@ -1993,17 +2062,12 @@ export default function App() {
                     </div>
                   )}
                 </div>
-
-                <button onClick={handleLogout} className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition">
-                  <LogOut size={14} /> Khata Logout Karein
-                </button>
+                <button onClick={handleLogout} className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition"><LogOut size={14} /> Khata Logout Karein</button>
               </div>
             ) : (
               <div className="text-center py-6">
                 <p className="text-xs text-slate-500 mb-4">Fast delivery ke liye apna mobile number verify karein.</p>
-                <button onClick={() => { setAuthMode('login'); setIsAuthOpen(true); }} className="w-full py-2.5 bg-red-700 text-white font-bold text-xs rounded-xl shadow-md">
-                  Login / Register via 4-Digit BPIN
-                </button>
+                <button type="button" onClick={() => { setAuthMode('login'); setIsAuthOpen(true); }} className="w-full py-3 bg-red-700 text-white font-bold text-xs rounded-xl shadow-md active:scale-95 transition">Login / Register via 4-Digit BPIN</button>
               </div>
             )}
           </div>
@@ -2014,12 +2078,9 @@ export default function App() {
           <div className="flex flex-col gap-4 animate-in fade-in duration-200">
             <div className="bg-gradient-to-tr from-red-700 via-rose-600 to-amber-500 rounded-3xl p-5 text-white shadow-lg relative overflow-hidden">
               <div className="relative z-10">
-                <span className="bg-white/20 backdrop-blur-md text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider">
-                  BMart Exclusive
-                </span>
+                <span className="bg-white/20 backdrop-blur-md text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider">BMart Exclusive</span>
                 <h2 className="text-xl font-black mt-2 leading-tight">Barijan Mart Gift Card</h2>
                 <p className="text-xs text-red-100 font-medium mt-1">Special festival discounts & reward vouchers</p>
-                
                 <div className="mt-6 pt-3 border-t border-white/20 flex items-center justify-between">
                   <span className="text-[11px] font-mono tracking-widest text-amber-200">BM-GIFT-2026</span>
                   <span className="bg-white text-red-700 text-xs font-black px-3 py-1 rounded-xl shadow-xs">Claim Gift</span>
@@ -2027,27 +2088,18 @@ export default function App() {
               </div>
               <Gift size={110} className="absolute -bottom-6 -right-6 text-white/15 stroke-[1.2]" />
             </div>
-
             <div className="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs">
               <h3 className="font-black text-xs text-slate-800 mb-2">Available Coupons & Vouchers</h3>
               <div className="p-3 bg-amber-50/70 border border-amber-200/80 rounded-2xl flex items-center justify-between">
-                <div>
-                  <span className="font-black text-xs text-amber-900 block">VILLAGE50</span>
-                  <span className="text-[10px] text-amber-700 font-medium">Flat ₹50 OFF on first 3 orders</span>
-                </div>
-                <button 
-                  onClick={() => alert("Coupon code VILLAGE50 copied!")}
-                  className="text-[10px] font-black bg-amber-600 text-white px-2.5 py-1 rounded-lg active:scale-95 transition"
-                >
-                  Copy Code
-                </button>
+                <div><span className="font-black text-xs text-amber-900 block">VILLAGE50</span><span className="text-[10px] text-amber-700 font-medium">Flat ₹50 OFF on first 3 orders</span></div>
+                <button onClick={() => alert("Coupon code VILLAGE50 copied!")} className="text-[10px] font-black bg-amber-600 text-white px-2.5 py-1 rounded-lg active:scale-95 transition">Copy Code</button>
               </div>
             </div>
           </div>
         )}
       </main>
 
-      {/* CHECKOUT SCREEN WITH LIVE DELIVERY BLOCK WARNING */}
+      {/* CHECKOUT SCREEN */}
       {isCheckoutOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto shadow-2xl">
@@ -2055,38 +2107,29 @@ export default function App() {
               <h3 className="font-black text-sm text-slate-900">Order Delivery Details</h3>
               <button onClick={goBack} className="text-slate-400 font-black text-sm">✕</button>
             </div>
-
             <div className="flex flex-col gap-3">
               {!isCustomerAddressDeliverable() && (
                 <div className="p-3 bg-rose-50 border border-rose-300 rounded-2xl flex items-start gap-2 text-rose-800 text-xs">
                   <AlertCircle size={16} className="text-rose-600 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-black">Delivery Not Available!</p>
-                    <p className="text-[11px] mt-0.5">Is address ({currentUser?.block || 'Current Block'} block) par delivery abhi uplabdh nahi hai. Kripya profile me jakar address change karein.</p>
-                  </div>
+                  <div><p className="font-black">Delivery Not Available!</p><p className="text-[11px] mt-0.5">Is address ({currentUser?.block || 'Current Block'} block) par delivery abhi uplabdh nahi hai. Kripya profile me jakar address change karein.</p></div>
                 </div>
               )}
-
               <div className="p-3 bg-red-50/50 rounded-2xl border border-red-100">
                 <p className="text-xs font-bold text-slate-900 mb-2">Order Items Breakdown:</p>
                 {getCheckoutItems().map((it, idx) => {
                   const minQ = getMinQty(it);
                   return (
                     <div key={idx} className="flex justify-between text-xs py-1 border-b border-red-100 last:border-none">
-                      <div>
-                        <span className="font-bold text-slate-800">{it.title}</span>
-                        <p className="text-[10px] text-slate-500">{it.size ? `Size: ${it.size} | ` : ''}1 Item: ₹{it.price} | Qty: {it.quantity || minQ}</p>
-                      </div>
+                      <div><span className="font-bold text-slate-800">{it.title}</span><p className="text-[10px] text-slate-500">{it.size ? `Size: ${it.size} | ` : ''}{it.color ? `Color: ${it.color} | ` : ''}1 Item: ₹{it.price} | Qty: {it.quantity || minQ}</p></div>
                       <span className="font-black text-red-700">₹{it.price * (it.quantity || minQ)}</span>
                     </div>
                   );
                 })}
               </div>
-
               <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 text-xs">
                 <div className="flex justify-between items-center mb-1">
                   <span className="font-black text-slate-900">Delivery Address (Locked):</span>
-                  <button onClick={() => { setIsCheckoutOpen(false); navigateTo('profile'); }} className="text-red-700 text-[10px] font-bold underline">Change in Profile</button>
+                  <button onClick={() => { setIsCheckoutOpen(false); setIsEditingAddress(true); setActiveTab('profile'); }} className="text-red-700 text-[10px] font-bold underline">Change in Profile</button>
                 </div>
                 {currentUser?.villageHouse || currentUser?.village ? (
                   <div className="text-slate-800 leading-relaxed font-medium">
@@ -2098,79 +2141,35 @@ export default function App() {
                   <p className="text-red-600 font-bold">Kripya Profile mein jakar pehle Address aur Block bharein!</p>
                 )}
               </div>
-
               <div>
                 <label className="text-[11px] font-bold text-slate-600 block mb-1">Alternative Mobile (Optional):</label>
-                <input 
-                  type="tel" 
-                  maxLength={10}
-                  placeholder="10-digit Alternative Mobile" 
-                  value={altPhone} 
-                  onChange={e => setAltPhone(e.target.value.replace(/\D/g, ''))} 
-                  className="w-full px-3 py-2 text-xs border rounded-xl" 
-                />
+                <input type="tel" maxLength={10} placeholder="10-digit Alternative Mobile" value={altPhone} onChange={e => setAltPhone(e.target.value.replace(/\D/g, ''))} className="w-full px-3 py-2 text-xs border rounded-xl" />
               </div>
-
               <div className="my-1">
                 {!customerLocation ? (
-                  <button
-                    type="button"
-                    onClick={handleAllowLocation}
-                    disabled={locLoading}
-                    className="w-full py-3 bg-red-700 hover:bg-red-800 active:scale-95 text-white font-bold text-xs rounded-xl shadow transition flex items-center justify-center gap-1.5"
-                  >
-                    <MapPin size={16} className={locLoading ? "animate-bounce" : ""} />
-                    {locLoading ? "Detecting Live Location..." : "Allow Location"}
+                  <button type="button" onClick={handleAllowLocation} disabled={locLoading} className="w-full py-3 bg-red-700 hover:bg-red-800 active:scale-95 text-white font-bold text-xs rounded-xl shadow transition flex items-center justify-center gap-1.5">
+                    <MapPin size={16} className={locLoading ? "animate-bounce" : ""} />{locLoading ? "Detecting Live Location..." : "Allow Location"}
                   </button>
-                ) : (
-                  <div className="w-full py-2.5 bg-emerald-50 border border-emerald-300 text-emerald-800 font-extrabold text-xs rounded-xl text-center shadow-sm">
-                    ✓ Location Saved
-                  </div>
+                  ) : (
+                  <div className="w-full py-2.5 bg-emerald-50 border border-emerald-300 text-emerald-800 font-extrabold text-xs rounded-xl text-center shadow-sm">✓ Location Saved</div>
                 )}
               </div>
-
               <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center">
-                <p className="text-[11px] font-bold text-slate-700">
-                  Advance Delivery Fee: <b className="text-red-700">₹{totalDeliveryFee}</b> {totalDeliveryFee === 0 && "(Free Delivery)"}
-                </p>
-
+                <p className="text-[11px] font-bold text-slate-700">Advance Delivery Fee: <b className="text-red-700">₹{totalDeliveryFee}</b> {totalDeliveryFee === 0 && "(Free Delivery)"}</p>
                 {totalDeliveryFee > 0 && (
                   <>
-                    <a 
-                      href={upiPayUrl}
-                      className="mt-2.5 mb-3 w-full py-2.5 bg-gradient-to-r from-purple-700 via-indigo-700 to-blue-600 text-white font-extrabold text-xs rounded-xl shadow flex items-center justify-center gap-2 active:scale-95 transition"
-                    >
-                      <ExternalLink size={14} /> Pay via PhonePe / GPay / Paytm
-                    </a>
-
+                    <a href={upiPayUrl} className="mt-2.5 mb-3 w-full py-2.5 bg-gradient-to-r from-purple-700 via-indigo-700 to-blue-600 text-white font-extrabold text-xs rounded-xl shadow flex items-center justify-center gap-2"><ExternalLink size={14} /> Pay via PhonePe / GPay / Paytm</a>
                     <p className="text-[10px] text-slate-500 mb-2">Ya QR code scan karein:</p>
-                    <img 
-                      src={"https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=" + encodeURIComponent(upiPayUrl)} 
-                      alt="UPI QR" 
-                      className="mx-auto w-32 h-32 rounded-lg border p-1 bg-white" 
-                    />
-
+                    <img src={"https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=" + encodeURIComponent(upiPayUrl)} alt="UPI QR" className="mx-auto w-32 h-32 rounded-lg border p-1 bg-white" />
                     <label className="block mt-3 text-xs font-bold text-red-700 border-2 border-dashed border-red-300 bg-red-50/50 rounded-xl py-2.5 cursor-pointer">
                       {paymentScreenshot ? "✓ Payment Screenshot Attached" : "Upload Payment Screenshot *"}
                       <input type="file" accept="image/*" className="hidden" onChange={handleSlipUpload} />
                     </label>
-
-                    <input 
-                      type="text" 
-                      placeholder="Enter 12-digit UTR No (Optional)" 
-                      value={utrNumber} 
-                      onChange={e => setUtrNumber(e.target.value)} 
-                      className="w-full mt-2 px-3 py-2 text-xs border border-slate-300 bg-white rounded-xl text-center font-mono" 
-                    />
+                    <input type="text" placeholder="Enter 12-digit UTR No (Optional)" value={utrNumber} onChange={e => setUtrNumber(e.target.value)} className="w-full mt-2 px-3 py-2 text-xs border border-slate-300 bg-white rounded-xl text-center font-mono" />
                   </>
                 )}
               </div>
-
-              <button 
-                onClick={handleExecuteOrder} 
-                disabled={isSubmittingOrder || !isCustomerAddressDeliverable()} 
-                className={`w-full py-3.5 text-white font-extrabold text-xs rounded-xl shadow-lg transition ${!isCustomerAddressDeliverable() ? 'bg-slate-400 cursor-not-allowed' : 'bg-red-700 hover:bg-red-800'}`}
-              >
+              <button onClick={handleExecuteOrder} disabled={isSubmittingOrder || !isCustomerAddressDeliverable()} className={`w-full py-3.5 text-white font-extrabold text-xs rounded-xl shadow-lg transition ${!isCustomerAddressDeliverable() ? 'bg-slate-400 cursor-not-allowed' : 'bg-red-700 hover:bg-red-800'}`}>
                 {isSubmittingOrder ? "Confirming Order..." : !isCustomerAddressDeliverable() ? "Delivery Blocked in This Area" : "Confirm & Place Order"}
               </button>
             </div>
@@ -2181,97 +2180,49 @@ export default function App() {
       {/* MODERN 5-TAB BOTTOM NAVIGATION BAR (WITH CENTER GIFT CARD HIGHLIGHT) */}
       <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] max-w-md mx-auto">
         <div className="flex items-center justify-around py-2 px-1">
-          {/* 1. HOME */}
-          <button
-            onClick={() => { setActiveTab('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-            className={`flex flex-col items-center justify-center flex-1 py-1 transition active:scale-95 ${
-              activeTab === 'home' ? 'text-red-700 font-black' : 'text-slate-400 font-semibold'
-            }`}
-          >
-            <Home size={20} className={activeTab === 'home' ? 'stroke-[2.5]' : 'stroke-[1.8]'} />
-            <span className="text-[10px] mt-1 tracking-tight">Home</span>
+          <button type="button" onClick={() => { setActiveTab('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className={`flex flex-col items-center justify-center flex-1 py-1 transition active:scale-95 ${activeTab === 'home' ? 'text-red-700 font-black' : 'text-slate-400 font-semibold'}`}>
+            <Home size={20} className={activeTab === 'home' ? 'stroke-[2.5]' : 'stroke-[1.8]'} /><span className="text-[10px] mt-1 tracking-tight">Home</span>
           </button>
-
-          {/* 2. CART */}
-          <button
-            onClick={() => setActiveTab('cart')}
-            className={`flex flex-col items-center justify-center flex-1 py-1 relative transition active:scale-95 ${
-              activeTab === 'cart' ? 'text-red-700 font-black' : 'text-slate-400 font-semibold'
-            }`}
-          >
+          <button type="button" onClick={() => { if (!currentUser) { setAuthMode('login'); setIsAuthOpen(true); } else setActiveTab('cart'); }} className={`flex flex-col items-center justify-center flex-1 py-1 relative transition active:scale-95 ${activeTab === 'cart' ? 'text-red-700 font-black' : 'text-slate-400 font-semibold'}`}>
             <div className="relative">
               <ShoppingCart size={20} className={activeTab === 'cart' ? 'stroke-[2.5]' : 'stroke-[1.8]'} />
-              {cart.length > 0 && (
-                <span className="absolute -top-1.5 -right-2.5 bg-amber-400 text-slate-900 font-black text-[9px] w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
-                  {cart.reduce((sum, item) => sum + (item.quantity || 1), 0)}
-                </span>
-              )}
+              {cart.length > 0 && <span className="absolute -top-1.5 -right-2.5 bg-amber-400 text-slate-900 font-black text-[9px] w-4 h-4 rounded-full flex items-center justify-center shadow-xs">{cart.reduce((sum, item) => sum + (item.quantity || 1), 0)}</span>}
             </div>
             <span className="text-[10px] mt-1 tracking-tight">Cart</span>
           </button>
-
-          {/* 3. CENTER HIGHLIGHT: GIFT CARD */}
-          <button
-            onClick={() => setActiveTab('gift-card')}
-            className={`flex flex-col items-center justify-center flex-1 py-1 transition active:scale-95 ${
-              activeTab === 'gift-card' ? 'text-red-700 font-black' : 'text-slate-500 font-semibold'
-            }`}
-          >
-            <div className={`p-1.5 rounded-2xl transition ${
-              activeTab === 'gift-card' 
-                ? 'bg-red-50 text-red-700 ring-2 ring-red-100 scale-105' 
-                : 'text-slate-700 hover:text-red-700'
-            }`}>
+          <button type="button" onClick={() => setActiveTab('gift-card')} className={`flex flex-col items-center justify-center flex-1 py-1 transition active:scale-95 ${activeTab === 'gift-card' ? 'text-red-700 font-black' : 'text-slate-500 font-semibold'}`}>
+            <div className={`p-1.5 rounded-2xl transition ${activeTab === 'gift-card' ? 'bg-red-50 text-red-700 ring-2 ring-red-100 scale-105' : 'text-slate-700'}`}>
               <Gift size={22} className={activeTab === 'gift-card' ? 'stroke-[2.5] text-red-700' : 'stroke-[2]'} />
             </div>
-            <span className={`text-[10px] tracking-tight ${activeTab === 'gift-card' ? 'font-black text-red-700' : 'font-bold text-slate-700'}`}>
-              Gift Card
-            </span>
-            </button>
-
-          {/* 4. ORDERS */}
-          <button
-            onClick={() => setActiveTab('orders')}
-            className={`flex flex-col items-center justify-center flex-1 py-1 transition active:scale-95 ${
-              activeTab === 'orders' ? 'text-red-700 font-black' : 'text-slate-400 font-semibold'
-            }`}
-          >
-            <Package size={20} className={activeTab === 'orders' ? 'stroke-[2.5]' : 'stroke-[1.8]'} />
-            <span className="text-[10px] mt-1 tracking-tight">Orders</span>
+            <span className={`text-[10px] tracking-tight ${activeTab === 'gift-card' ? 'font-black text-red-700' : 'font-bold text-slate-700'}`}>Gift Card</span>
           </button>
-
-          {/* 5. PROFILE */}
-          <button
-            onClick={() => setActiveTab('profile')}
-            className={`flex flex-col items-center justify-center flex-1 py-1 transition active:scale-95 ${
-              activeTab === 'profile' ? 'text-red-700 font-black' : 'text-slate-400 font-semibold'
-            }`}
-          >
-            <User size={20} className={activeTab === 'profile' ? 'stroke-[2.5]' : 'stroke-[1.8]'} />
-            <span className="text-[10px] mt-1 tracking-tight">Profile</span>
+          <button type="button" onClick={() => { if (!currentUser) { setAuthMode('login'); setIsAuthOpen(true); } else setActiveTab('orders'); }} className={`flex flex-col items-center justify-center flex-1 py-1 transition active:scale-95 ${activeTab === 'orders' ? 'text-red-700 font-black' : 'text-slate-400 font-semibold'}`}>
+            <Package size={20} className={activeTab === 'orders' ? 'stroke-[2.5]' : 'stroke-[1.8]'} /><span className="text-[10px] mt-1 tracking-tight">Orders</span>
+          </button>
+          <button type="button" onClick={() => setActiveTab('profile')} className={`flex flex-col items-center justify-center flex-1 py-1 transition active:scale-95 ${activeTab === 'profile' ? 'text-red-700 font-black' : 'text-slate-400 font-semibold'}`}>
+            <User size={20} className={activeTab === 'profile' ? 'stroke-[2.5]' : 'stroke-[1.8]'} /><span className="text-[10px] mt-1 tracking-tight">Profile</span>
           </button>
         </div>
       </nav>
     </div>
   );
-}
-            
-          
-              
-                
-                  
-                
-                                                                                            
+            }
+  
+                            
               
       
-                  
+                        
       
+                
   
+  
+        
+    
+                                  
           
-  
 
-    
   
   
-    
+  
+  
   
