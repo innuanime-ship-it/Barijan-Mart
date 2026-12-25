@@ -2,6 +2,7 @@
   "appId": "com.barijanmart.app",
   "appName": "Barijan Mart",
   "webDir": "dist",
+  "backgroundColor": "#991b1b",
   "server": {
     "url": "https://barijan-mart.pages.dev",
     "cleartext": false
@@ -10,6 +11,7 @@
     "SplashScreen": {
       "launchShowDuration": 2000,
       "launchAutoHide": true,
+      "backgroundColor": "#7f1d1d",
       "androidSplashResourceName": "splash",
       "androidScaleType": "CENTER_CROP",
       "showSpinner": false,

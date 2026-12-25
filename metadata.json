@@ -1,0 +1,5 @@
+{
+  "name": "Barijan Mart",
+  "description": "Direct rural doorstep shopping app for groceries, fashion, footwear, and everyday essentials with BPIN login and cash on delivery.",
+  "requestFramePermissions": ["geolocation"]
+}

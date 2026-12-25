@@ -23,15 +23,132 @@ const getCustomerDeliveryDate = (days) => {
 
 // Meesho Style Circular Categories with Images
 export const APP_CATEGORIES = [
-  { id: 'All', name: 'All Categories', image: 'https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=150' },
-  { id: 'Fashion', name: 'Men Fashion', image: 'https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=150' },
-  { id: 'Saree', name: 'Saree & Ethnic', image: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=150' },
+  { id: 'All', name: 'All', image: 'https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=150' },
+  { id: 'Fashion', name: 'Fashion', image: 'https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?w=150' },
+  { id: 'Saree', name: 'Saree', image: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=150' },
   { id: 'Footwear', name: 'Footwear', image: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?w=150' },
-  { id: 'Groceries', name: 'Grocery & Oil', image: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=150' },
-  { id: 'Beauty', name: 'Beauty & Care', image: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=150' },
+  { id: 'Groceries', name: 'Groceries', image: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=150' },
+  { id: 'Beauty', name: 'Beauty', image: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=150' },
   { id: 'Electronics', name: 'Electronics', image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=150' },
-  { id: 'Kids', name: 'Kids Wear', image: 'https://images.unsplash.com/photo-1622290291468-a28f7a7dc6a8?w=150' }
+  { id: 'Kids', name: 'Kids', image: 'https://images.unsplash.com/photo-1622290291468-a28f7a7dc6a8?w=150' }
 ];
+
+const SEARCH_HINTS = ['Shirts', 'Bags', 'Fashion', 'Shoes', 'Groceries', 'Sarees'];
+
+const CATEGORY_THEMES = {
+  All: {
+    header: 'from-orange-500 via-amber-500 to-yellow-500',
+    promoZone: 'from-amber-400 via-amber-100 to-slate-50',
+    dealFrame: 'from-orange-500 via-amber-400 to-yellow-400',
+    dealHeading: 'text-slate-900',
+    dealSub: 'text-orange-950/80',
+    dealTag: 'text-orange-700',
+    stripUnderline: 'bg-white',
+    thumbRing: 'ring-white border-white',
+    bannerFallback: 'from-orange-600 via-amber-600 to-red-600',
+    actionBadge: 'bg-slate-900 text-amber-300',
+    loaderPing: 'text-orange-300/60',
+    loaderText: 'text-orange-600',
+  },
+  Fashion: {
+    header: 'from-orange-600 via-amber-500 to-yellow-400',
+    promoZone: 'from-amber-300 via-orange-100 to-slate-50',
+    dealFrame: 'from-orange-600 via-orange-400 to-amber-300',
+    dealHeading: 'text-white',
+    dealSub: 'text-amber-50/90',
+    dealTag: 'text-orange-700',
+    stripUnderline: 'bg-white',
+    thumbRing: 'ring-white border-white',
+    bannerFallback: 'from-orange-700 via-amber-600 to-yellow-600',
+    actionBadge: 'bg-slate-900 text-yellow-300',
+    loaderPing: 'text-orange-300/60',
+    loaderText: 'text-orange-600',
+  },
+  Saree: {
+    header: 'from-amber-600 via-orange-500 to-rose-500',
+    promoZone: 'from-orange-300 via-amber-100 to-slate-50',
+    dealFrame: 'from-amber-500 via-orange-400 to-rose-400',
+    dealHeading: 'text-white',
+    dealSub: 'text-amber-50/90',
+    dealTag: 'text-rose-700',
+    stripUnderline: 'bg-white',
+    thumbRing: 'ring-white border-white',
+    bannerFallback: 'from-rose-700 via-orange-600 to-amber-500',
+    actionBadge: 'bg-slate-900 text-amber-300',
+    loaderPing: 'text-amber-300/60',
+    loaderText: 'text-amber-600',
+  },
+  Footwear: {
+    header: 'from-amber-700 via-orange-500 to-amber-400',
+    promoZone: 'from-amber-200 via-orange-50 to-slate-50',
+    dealFrame: 'from-amber-600 via-amber-400 to-yellow-300',
+    dealHeading: 'text-white',
+    dealSub: 'text-amber-50/90',
+    dealTag: 'text-amber-800',
+    stripUnderline: 'bg-white',
+    thumbRing: 'ring-white border-white',
+    bannerFallback: 'from-amber-800 via-orange-600 to-amber-500',
+    actionBadge: 'bg-slate-900 text-yellow-300',
+    loaderPing: 'text-amber-300/60',
+    loaderText: 'text-amber-700',
+  },
+  Groceries: {
+    header: 'from-orange-500 via-amber-400 to-yellow-400',
+    promoZone: 'from-yellow-300 via-amber-100 to-slate-50',
+    dealFrame: 'from-amber-500 via-yellow-400 to-orange-400',
+    dealHeading: 'text-slate-900',
+    dealSub: 'text-amber-950/80',
+    dealTag: 'text-emerald-700',
+    stripUnderline: 'bg-slate-900',
+    thumbRing: 'ring-white border-white',
+    bannerFallback: 'from-emerald-700 via-amber-600 to-orange-500',
+    actionBadge: 'bg-slate-900 text-yellow-300',
+    loaderPing: 'text-yellow-300/60',
+    loaderText: 'text-amber-600',
+  },
+  Beauty: {
+    header: 'from-rose-500 via-pink-500 to-amber-400',
+    promoZone: 'from-rose-200 via-pink-50 to-slate-50',
+    dealFrame: 'from-rose-500 via-pink-400 to-amber-300',
+    dealHeading: 'text-white',
+    dealSub: 'text-rose-50/90',
+    dealTag: 'text-rose-700',
+    stripUnderline: 'bg-white',
+    thumbRing: 'ring-white border-white',
+    bannerFallback: 'from-rose-600 via-pink-600 to-amber-500',
+    actionBadge: 'bg-slate-900 text-pink-200',
+    loaderPing: 'text-rose-300/60',
+    loaderText: 'text-rose-600',
+  },
+  Electronics: {
+    header: 'from-sky-700 via-blue-600 to-sky-400',
+    promoZone: 'from-sky-300 via-sky-100 to-slate-50',
+    dealFrame: 'from-blue-600 via-sky-500 to-cyan-400',
+    dealHeading: 'text-white',
+    dealSub: 'text-sky-50/90',
+    dealTag: 'text-blue-700',
+    stripUnderline: 'bg-white',
+    thumbRing: 'ring-white border-white',
+    bannerFallback: 'from-slate-900 via-blue-700 to-sky-500',
+    actionBadge: 'bg-yellow-300 text-slate-900',
+    loaderPing: 'text-sky-300/60',
+    loaderText: 'text-blue-600',
+  },
+  Kids: {
+    header: 'from-pink-500 via-rose-400 to-amber-400',
+    promoZone: 'from-amber-200 via-rose-50 to-slate-50',
+    dealFrame: 'from-amber-400 via-rose-400 to-pink-400',
+    dealHeading: 'text-white',
+    dealSub: 'text-rose-50/90',
+    dealTag: 'text-pink-700',
+    stripUnderline: 'bg-white',
+    thumbRing: 'ring-white border-white',
+    bannerFallback: 'from-rose-500 via-amber-500 to-orange-500',
+    actionBadge: 'bg-slate-900 text-amber-200',
+    loaderPing: 'text-pink-300/60',
+    loaderText: 'text-rose-500',
+  },
+};
 
 // Title & Description se Automatic Category Detection
 export const getAutoCategory = (product) => {
@@ -46,6 +163,52 @@ export const getAutoCategory = (product) => {
   if (/kid|baby|toy|bachhe/i.test(text)) return 'Kids';
   return 'Fashion';
 };
+
+const getTokenVariants = (rawWord) => {
+  const w = (rawWord || '').toLowerCase().trim();
+  if (!w) return [];
+  const variants = new Set([w]);
+  if (w.length > 3 && w.endsWith('ies')) {
+    variants.add(w.slice(0, -3) + 'y');
+  } else if (w.length > 3 && w.endsWith('es')) {
+    variants.add(w.slice(0, -2));
+    variants.add(w.slice(0, -1));
+  } else if (w.length > 2 && w.endsWith('s')) {
+    variants.add(w.slice(0, -1));
+  }
+  if (w.length > 2 && !w.endsWith('s')) {
+    variants.add(w + 's');
+    variants.add(w + 'es');
+  }
+  if (w.length > 2 && w.endsWith('y')) {
+    variants.add(w.slice(0, -1) + 'ies');
+  }
+  return Array.from(variants);
+};
+
+const productMatchesQuery = (product, rawQuery) => {
+  const q = (rawQuery || '').trim().toLowerCase();
+  if (!q) return true;
+  const detected = getAutoCategory(product);
+  const colorsText = Array.isArray(product?.colors)
+    ? product.colors.join(' ')
+    : (product?.colors || product?.color || '');
+  const haystack = [
+    product?.title || '',
+    product?.description || '',
+    product?.category || '',
+    detected || '',
+    product?.fabric || '',
+    colorsText,
+  ].join(' ').toLowerCase();
+
+  const tokens = q.split(/\s+/).filter(Boolean);
+  return tokens.every((token) => {
+    const variants = getTokenVariants(token);
+    return variants.some((v) => haystack.includes(v));
+  });
+};
+
 export default function App() {
   const [screenStack, setScreenStack] = useState(['home']);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -65,13 +228,20 @@ export default function App() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedItemPhoto, setSelectedItemPhoto] = useState(null);
 
-  // Home Ads Promo Banner Slider States
-  const [banners, setBanners] = useState([
-    { id: 'b1', title: 'Barijan Super Mela', sub: 'Village doorstep delivery par 60% off', bg: 'from-red-800 via-rose-700 to-red-900', image_url: '' },
-    { id: 'b2', title: 'Fresh Groceries & Fashion', sub: 'Direct lowest mandi price', bg: 'from-amber-700 via-orange-600 to-red-800', image_url: '' },
-    { id: 'b3', title: 'Fast Doorstep COD', sub: 'Suraksha aur bharose ke sath', bg: 'from-slate-900 via-red-900 to-black', image_url: '' }
-  ]);
+  // Home Ads Promo Banner Slider States (strictly driven by active Supabase app_banners)
+  const [banners, setBanners] = useState([]);
   const [activeBannerIdx, setActiveBannerIdx] = useState(0);
+  const [failedBannerIds, setFailedBannerIds] = useState({});
+  const [searchHintIdx, setSearchHintIdx] = useState(0);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+  const detailTimerRef = useRef(null);
+  const toastTimerRef = useRef(null);
+  const searchInputRef = useRef(null);
+  const mainRef = useRef(null);
+  const handledDeepLinkRef = useRef(false);
+  const lastBackPressRef = useRef(0);
+  const backStateRef = useRef({});
 
   // Live Delivery Area (Districts & Blocks from Seller App)
   const [deliveryAreas, setDeliveryAreas] = useState([]);
@@ -194,91 +364,161 @@ export default function App() {
     }
     window.history.pushState({ page: 'barijan', screen: screenName }, '');
   };
-    const goBack = () => {
-    if (orderConfirmedData) {
+  const showToast = (message) => {
+    setToastMessage(message);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMessage(''), 2300);
+  };
+
+  const scrollToTopImmediate = () => {
+    requestAnimationFrame(() => {
+      try {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      } catch (e) {
+        window.scrollTo(0, 0);
+      }
+      if (document.documentElement) document.documentElement.scrollTop = 0;
+      if (document.body) document.body.scrollTop = 0;
+      if (mainRef.current) mainRef.current.scrollTop = 0;
+    });
+  };
+
+  useEffect(() => {
+    return () => {
+      if (detailTimerRef.current) clearTimeout(detailTimerRef.current);
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  // Keep latest navigation/overlay state available for hardware back handlers
+  backStateRef.current = {
+    selectedItemPhoto,
+    cropModalOpen,
+    isAuthOpen,
+    selectedOrderForAction,
+    orderConfirmedData,
+    activeOrderDetail,
+    isCheckoutOpen,
+    isDrawerOpen,
+    screenStack,
+    activeTab,
+  };
+
+  // Centralized Back Action (Topmost overlay -> stack -> home -> double-back exit)
+  const handleBackNavigation = (isHardwareEvent = false) => {
+    const s = backStateRef.current;
+
+    if (s.selectedItemPhoto) {
+      setSelectedItemPhoto(null);
+      if (isHardwareEvent) window.history.pushState({ page: 'barijan' }, '');
+      return;
+    }
+    if (s.cropModalOpen) {
+      setCropModalOpen(false);
+      if (isHardwareEvent) window.history.pushState({ page: 'barijan' }, '');
+      return;
+    }
+    if (s.isAuthOpen) {
+      setIsAuthOpen(false);
+      setIsPhoneLocked(false);
+      if (isHardwareEvent) window.history.pushState({ page: 'barijan' }, '');
+      return;
+    }
+    if (s.selectedOrderForAction) {
+      setSelectedOrderForAction(null);
+      if (isHardwareEvent) window.history.pushState({ page: 'barijan' }, '');
+      return;
+    }
+    if (s.orderConfirmedData) {
       setOrderConfirmedData(null);
       setScreenStack(['home']);
+      if (isHardwareEvent) window.history.pushState({ page: 'barijan' }, '');
       return;
     }
-    if (activeOrderDetail) {
+    if (s.activeOrderDetail) {
       setActiveOrderDetail(null);
+      if (isHardwareEvent) window.history.pushState({ page: 'barijan' }, '');
       return;
     }
-    if (isCheckoutOpen) {
+    if (s.isCheckoutOpen) {
       const confirmLeave = window.confirm("⚠️ Kya aap order page se bahar jana chahte hain? Aapka order cancel ho jayega!");
-      if (!confirmLeave) return;
+      if (!confirmLeave) {
+        if (isHardwareEvent) window.history.pushState({ page: 'barijan' }, '');
+        return;
+      }
       setIsCheckoutOpen(false);
+      if (isHardwareEvent) window.history.pushState({ page: 'barijan' }, '');
       return;
     }
-    if (screenStack.length > 1) {
-      setScreenStack(prev => prev.slice(0, prev.length - 1));
+    if (s.isDrawerOpen) {
+      setIsDrawerOpen(false);
+      if (isHardwareEvent) window.history.pushState({ page: 'barijan' }, '');
+      return;
+    }
+    if (s.screenStack.length > 1) {
+      setScreenStack(prev => (prev.length > 1 ? prev.slice(0, prev.length - 1) : ['home']));
+      if (isHardwareEvent) window.history.pushState({ page: 'barijan' }, '');
+      return;
+    }
+    if (s.activeTab !== 'home') {
+      setScreenStack(['home']);
+      if (isHardwareEvent) window.history.pushState({ page: 'barijan' }, '');
+      return;
+    }
+
+    if (isHardwareEvent) {
+      const now = Date.now();
+      if (now - lastBackPressRef.current < 2500) {
+        try {
+          const capApp = window.Capacitor?.Plugins?.App;
+          if (capApp && typeof capApp.exitApp === 'function') {
+            capApp.exitApp();
+            return;
+          }
+        } catch (e) {}
+        window.history.back();
+      } else {
+        lastBackPressRef.current = now;
+        setLastBackPress(now);
+        showToast("App band karne ke liye ek baar aur back button dabayein.");
+        window.history.pushState({ page: 'barijan' }, '');
+      }
     } else {
       setScreenStack(['home']);
     }
   };
 
+  const goBack = () => handleBackNavigation(false);
+
   useEffect(() => {
     window.history.pushState({ page: 'barijan' }, '');
 
-    const handlePopState = () => {
-      if (orderConfirmedData) {
-        setOrderConfirmedData(null);
-        setScreenStack(['home']);
-        window.history.pushState({ page: 'barijan' }, '');
-        return;
-      }
-      if (activeOrderDetail) {
-        setActiveOrderDetail(null);
-        window.history.pushState({ page: 'barijan' }, '');
-        return;
-      }
-      if (isCheckoutOpen) {
-        if (!window.confirm("⚠️ Kya aap order process chhodna chahte hain?")) {
-          window.history.pushState({ page: 'barijan' }, '');
-          return;
-        }
-        setIsCheckoutOpen(false);
-        window.history.pushState({ page: 'barijan' }, '');
-        return;
-      }
-      if (cropModalOpen) {
-        setCropModalOpen(false);
-        window.history.pushState({ page: 'barijan' }, '');
-        return;
-      }
-      if (isAuthOpen) {
-        setIsAuthOpen(false);
-        window.history.pushState({ page: 'barijan' }, '');
-        return;
-      }
-      if (selectedOrderForAction) {
-        setSelectedOrderForAction(null);
-        window.history.pushState({ page: 'barijan' }, '');
-        return;
-      }
-      if (selectedItemPhoto) {
-        setSelectedItemPhoto(null);
-        window.history.pushState({ page: 'barijan' }, '');
-        return;
-      }
-      if (activeTab !== 'home') {
-        setScreenStack(['home']);
-        window.history.pushState({ page: 'barijan' }, '');
-        return;
-      }
-      const now = Date.now();
-      if (now - lastBackPress < 2500) {
-        window.history.back();
-      } else {
-        setLastBackPress(now);
-        alert("App band karne ke liye ek baar aur back button dabayein.");
-        window.history.pushState({ page: 'barijan' }, '');
-      }
-    };
+    const onPopState = () => handleBackNavigation(true);
+    window.addEventListener('popstate', onPopState);
 
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, [activeTab, isCheckoutOpen, isAuthOpen, selectedOrderForAction, selectedItemPhoto, cropModalOpen, activeOrderDetail, orderConfirmedData, lastBackPress]);
+    // Safely hook Capacitor hardware backButton when running inside Android APK (no bundled import needed)
+    let capListenerHandle = null;
+    try {
+      const capApp = window.Capacitor?.Plugins?.App;
+      if (capApp && typeof capApp.addListener === 'function') {
+        const maybePromise = capApp.addListener('backButton', () => handleBackNavigation(true));
+        if (maybePromise && typeof maybePromise.then === 'function') {
+          maybePromise.then((handle) => { capListenerHandle = handle; }).catch(() => {});
+        } else {
+          capListenerHandle = maybePromise;
+        }
+      }
+    } catch (e) {}
+
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      try {
+        if (capListenerHandle && typeof capListenerHandle.remove === 'function') {
+          capListenerHandle.remove();
+        }
+      } catch (e) {}
+    };
+  }, []);
     // Profile Photo Cropper Functions with Touch & Mouse Drag/Pan
   const handleProfilePhotoSelect = (e) => {
     const file = e.target.files[0];
@@ -445,17 +685,108 @@ export default function App() {
     alert("Product ko wishlist se unlist (remove) kar diya gaya!");
   };
 
-  // Universal Function to open product details from Cart, Wishlist, or Orders
+  // Shareable Product URL handler with native share + clipboard fallback
+  const handleShareProduct = async (prod, e) => {
+    if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+    if (!prod || !prod.id) return;
+    const shareUrl = `${window.location.origin}/?product=${encodeURIComponent(prod.id)}`;
+    const shareTitle = prod.title || 'Barijan Mart Product';
+    const shareText = `Check out ${shareTitle} at ₹${prod.price} on Barijan Mart!`;
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast('Link copied!');
+        return;
+      }
+    } catch (err) {}
+
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = shareUrl;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Link copied!');
+    } catch (err) {
+      alert(`Copy this link: ${shareUrl}`);
+    }
+  };
+
+  // Apply selected search keyword and keep user on Home results feed (never auto-open product-detail)
+  const handleSelectSearchSuggestion = (keyword) => {
+    const clean = (keyword || '').trim();
+    setSearchQuery(clean);
+    setSelectedCategory('All');
+    setShowSearchSuggestions(false);
+    if (activeTab !== 'home') setActiveTab('home');
+    if (searchInputRef.current) searchInputRef.current.blur();
+    scrollToTopImmediate();
+  };
+
+  // Universal Function to open product details from cards, Cart, Wishlist, or Orders
   const handleOpenProductDetail = (itemOrProd) => {
-    const fullProd = products.find(p => p.id === itemOrProd.id) || itemOrProd;
+    const fullProd = products.find(p => String(p.id) === String(itemOrProd.id)) || itemOrProd;
     setSelectedProduct(fullProd);
     setActiveImageIndex(0);
     setSelectedSize(fullProd.sizes?.[0] || '');
     setSelectedColor(fullProd.colors?.[0] || '');
+    setShowFullDetails(false);
     setActiveOrderDetail(null);
     setShowSearchSuggestions(false);
-    navigateTo('product-detail');
+    setDetailLoading(true);
+    if (detailTimerRef.current) clearTimeout(detailTimerRef.current);
+    detailTimerRef.current = setTimeout(() => setDetailLoading(false), 180);
+    if (activeTab !== 'product-detail') {
+      navigateTo('product-detail');
+    }
+    scrollToTopImmediate();
   };
+
+  // Ensure product detail always opens at top (0, 0) when switching product IDs
+  useEffect(() => {
+    if (activeTab === 'product-detail' && selectedProduct?.id) {
+      scrollToTopImmediate();
+    }
+  }, [activeTab, selectedProduct?.id]);
+
+  // Auto-open shared product from URL (?product=<id> or hash product=<id>) once products load
+  useEffect(() => {
+    if (handledDeepLinkRef.current || loading || products.length === 0) return;
+    try {
+      const searchParams = new URLSearchParams(window.location.search);
+      let linkedId = searchParams.get('product');
+      if (!linkedId && window.location.hash && window.location.hash.includes('product=')) {
+        const hashQuery = window.location.hash.includes('?') ? window.location.hash.split('?')[1] : window.location.hash.replace(/^#/, '');
+        linkedId = new URLSearchParams(hashQuery).get('product');
+      }
+      if (!linkedId) {
+        handledDeepLinkRef.current = true;
+        return;
+      }
+      const match = products.find(p => String(p.id) === String(linkedId));
+      if (match) {
+        handledDeepLinkRef.current = true;
+        handleOpenProductDetail(match);
+      } else {
+        handledDeepLinkRef.current = true;
+      }
+    } catch (e) {
+      handledDeepLinkRef.current = true;
+    }
+  }, [loading, products]);
     useEffect(() => {
     fetchCatalog();
     fetchAdminSettings();
@@ -492,12 +823,25 @@ export default function App() {
 
   // Auto-Slide Top Banners
   useEffect(() => {
-    if (banners.length <= 1) return;
+    if (banners.length <= 1) {
+      setActiveBannerIdx(0);
+      return;
+    }
     const timer = setInterval(() => {
       setActiveBannerIdx(prev => (prev + 1) % banners.length);
     }, 4000);
     return () => clearInterval(timer);
   }, [banners.length]);
+
+  // Animated Search Placeholder Hints
+  useEffect(() => {
+    const prefersReduced = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+    const hintTimer = setInterval(() => {
+      setSearchHintIdx(prev => (prev + 1) % SEARCH_HINTS.length);
+    }, 2400);
+    return () => clearInterval(hintTimer);
+  }, []);
 
   const syncCustomerProfileFromDb = async (phone) => {
     try {
@@ -526,8 +870,12 @@ export default function App() {
 
   const fetchAppBanners = async () => {
     try {
-      const { data } = await supabase.from('app_banners').select('*').eq('is_active', true);
-      if (data && data.length > 0) setBanners(data);
+      const { data, error } = await supabase.from('app_banners').select('*').eq('is_active', true);
+      if (!error) {
+        const activeRows = Array.isArray(data) ? data : [];
+        setBanners(activeRows);
+        setActiveBannerIdx(prev => (activeRows.length > 0 ? prev % activeRows.length : 0));
+      }
     } catch (err) {}
   };
 
@@ -1068,22 +1416,50 @@ export default function App() {
     }
   };
 
-  // Live Automatic Filter
+  // Live Automatic Filter (singular/plural aware across title, description, category, autoCategory, fabric, colors)
+  const trimmedSearchQuery = searchQuery.trim();
   const filteredProducts = products.filter(p => {
     const detected = getAutoCategory(p);
-    const matchCat = (selectedCategory === 'All') || (p.category === selectedCategory) || (detected === selectedCategory);
-    const query = searchQuery.trim().toLowerCase();
-    const matchSearch = !query || 
-      p.title?.toLowerCase().includes(query) || 
-      p.description?.toLowerCase().includes(query) ||
-      detected.toLowerCase().includes(query);
+    const matchCat = trimmedSearchQuery ? true : ((selectedCategory === 'All') || (p.category === selectedCategory) || (detected === selectedCategory));
+    const matchSearch = productMatchesQuery(p, trimmedSearchQuery);
     return matchCat && matchSearch;
   });
 
-  const searchSuggestions = searchQuery.trim() ? products.filter(p => 
-    p.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    getAutoCategory(p).toLowerCase().includes(searchQuery.toLowerCase())
-  ).slice(0, 5) : [];
+  // Keyword suggestions (selecting any suggestion filters the Home feed; NEVER opens product-detail)
+  const searchSuggestions = (() => {
+    if (!trimmedSearchQuery) return [];
+    const seen = new Set();
+    const list = [];
+
+    APP_CATEGORIES.forEach(cat => {
+      if (cat.id === 'All') return;
+      if (cat.name.toLowerCase().includes(trimmedSearchQuery.toLowerCase()) || productMatchesQuery({ title: cat.name, category: cat.id }, trimmedSearchQuery)) {
+        const key = cat.name.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          list.push({ id: `cat-${cat.id}`, label: cat.name, type: 'Category' });
+        }
+      }
+    });
+
+    products.forEach(p => {
+      if (productMatchesQuery(p, trimmedSearchQuery)) {
+        const key = (p.title || '').toLowerCase().trim();
+        if (key && !seen.has(key)) {
+          seen.add(key);
+          list.push({ id: `kw-${p.id}`, label: p.title, type: getAutoCategory(p), image: p.images?.[0] || '' });
+        }
+      }
+    });
+
+    return list.slice(0, 6);
+  })();
+
+  const activeTheme = CATEGORY_THEMES[selectedCategory] || CATEGORY_THEMES.All;
+  const safeBannerIdx = banners.length > 0 ? activeBannerIdx % banners.length : 0;
+  const currentBanner = banners[safeBannerIdx] || null;
+  const dealGridProducts = filteredProducts.slice(0, 9);
+  const totalCartCount = cart.reduce((sum, item) => sum + (item.quantity || 1), 0);
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col max-w-md mx-auto shadow-2xl relative pb-24 overflow-x-hidden w-full font-sans">
@@ -1538,66 +1914,174 @@ export default function App() {
         </div>
       )}
 
-      {/* MAIN STICKY HEADER */}
-      <header className="bg-gradient-to-r from-red-800 via-rose-700 to-red-800 text-white p-4 sticky top-0 z-30 shadow-md">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <button onClick={() => setIsDrawerOpen(true)} className="p-2 bg-white/10 hover:bg-white/20 rounded-xl active:scale-95 transition">
-              <Menu size={22} className="stroke-[2.5]" />
+      {/* MAIN STICKY CATEGORY-THEMED HEADER */}
+      <header className={`bg-gradient-to-br ${activeTheme.header} text-white px-3.5 pt-3 pb-2 sticky top-0 z-30 shadow-md transition-all duration-500`}>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              aria-label="Open menu"
+              onClick={() => setIsDrawerOpen(true)}
+              className="w-10 h-10 flex items-center justify-center bg-black/15 hover:bg-black/25 rounded-xl active:scale-95 transition shrink-0"
+            >
+              <Menu size={21} className="stroke-[2.5]" />
             </button>
-            <div>
-              <h1 className="text-xl font-black tracking-tight leading-none text-white drop-shadow-sm">Barijan Mart</h1>
-              <p className="text-[11px] text-red-100 font-bold mt-1 flex items-center gap-1">
-                📍 {currentUser?.villageHouse || currentUser?.village || 'Direct Village Doorstep'}
+            <div className="min-w-0">
+              <h1 className="text-lg font-black tracking-tight leading-none text-white drop-shadow-sm truncate">Barijan Mart</h1>
+              <p className="text-[11px] text-white/90 font-semibold mt-0.5 flex items-center gap-1 truncate">
+                <MapPin size={11} className="shrink-0" />
+                <span className="truncate">{currentUser?.villageHouse || currentUser?.village || 'Direct Village Doorstep'}</span>
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <button onClick={() => { if (!currentUser) { setAuthMode('login'); setIsAuthOpen(true); } else setActiveTab('wishlist'); }} className="p-2 bg-white/10 hover:bg-white/20 active:scale-95 rounded-full relative transition shadow-sm">
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              aria-label="Open wishlist"
+              onClick={() => { if (!currentUser) { setAuthMode('login'); setIsAuthOpen(true); } else setActiveTab('wishlist'); }}
+              className="w-10 h-10 bg-black/15 hover:bg-black/25 active:scale-95 rounded-full relative transition flex items-center justify-center"
+            >
               <Heart size={18} className={wishlist.length > 0 ? "fill-white text-white" : "text-white"} />
-              {wishlist.length > 0 && <span className="absolute -top-1 -right-1 bg-yellow-400 text-slate-900 text-[9px] w-4 h-4 rounded-full flex items-center justify-center font-black shadow">{wishlist.length}</span>}
+              {wishlist.length > 0 && (
+                <span className={`absolute -top-0.5 -right-0.5 ${activeTheme.actionBadge} text-[9px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center font-black shadow tabular-nums`}>
+                  {wishlist.length}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              aria-label="Open cart"
+              onClick={() => { if (!currentUser) { setAuthMode('login'); setIsAuthOpen(true); } else setActiveTab('cart'); }}
+              className="w-10 h-10 bg-black/15 hover:bg-black/25 active:scale-95 rounded-full relative transition flex items-center justify-center"
+            >
+              <ShoppingCart size={18} className="text-white" />
+              {totalCartCount > 0 && (
+                <span className={`absolute -top-0.5 -right-0.5 ${activeTheme.actionBadge} text-[9px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center font-black shadow tabular-nums`}>
+                  {totalCartCount}
+                </span>
+              )}
             </button>
           </div>
         </div>
 
-        {/* SEARCH BAR WITH AUTO-DISMISS SUGGESTIONS */}
-        <div className="mt-3 relative">
-          <Search className="absolute left-3.5 top-2.5 text-slate-400" size={16} />
-          <input 
-            type="text" 
-            placeholder="Search groceries, clothing, trending items..." 
-            value={searchQuery}
-            onFocus={() => setShowSearchSuggestions(true)}
-            onBlur={() => setTimeout(() => setShowSearchSuggestions(false), 200)}
-            onChange={(e) => { setSearchQuery(e.target.value); setShowSearchSuggestions(true); }}
-            className="w-full pl-10 pr-8 py-2.5 bg-white rounded-2xl text-xs font-semibold text-slate-900 shadow-inner outline-none placeholder-slate-400 focus:ring-2 focus:ring-red-400 transition"
-          />
-          {searchQuery && (
-            <button onClick={() => { setSearchQuery(''); setShowSearchSuggestions(false); }} className="absolute right-3 top-3 text-slate-400"><X size={14} /></button>
-          )}
-
-          {showSearchSuggestions && searchQuery.trim().length > 0 && searchSuggestions.length > 0 && (
-            <div className="absolute top-11 left-0 right-0 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden divide-y divide-slate-100">
-              {searchSuggestions.map((sug) => (
-                <div 
-                  key={sug.id}
-                  onMouseDown={() => handleOpenProductDetail(sug)}
-                  onClick={() => handleOpenProductDetail(sug)}
-                  className="p-2.5 flex items-center gap-2.5 hover:bg-slate-50 cursor-pointer active:bg-slate-100 transition"
+        {/* SEARCH BAR WITH ANIMATED ROTATING HINTS & AUTO-DISMISS SUGGESTIONS */}
+        <div className="mt-2.5 relative">
+          <div className="relative bg-white rounded-2xl shadow-sm flex items-center overflow-hidden focus-within:ring-2 focus-within:ring-white/80">
+            <Search className="ml-3.5 text-slate-400 shrink-0 pointer-events-none" size={16} />
+            {!searchQuery && (
+              <div className="absolute left-10 right-10 inset-y-0 flex items-center pointer-events-none overflow-hidden">
+                <span className="text-xs font-semibold text-slate-400 mr-1 whitespace-nowrap">Search</span>
+                <span
+                  key={SEARCH_HINTS[searchHintIdx]}
+                  className="text-xs font-bold text-slate-600 truncate animate-in fade-in slide-in-from-bottom-2 duration-300"
                 >
-                  <img src={sug.images?.[0] || 'https://via.placeholder.com/40'} alt={sug.title} className="w-9 h-9 rounded-lg object-contain bg-slate-100 shrink-0" />
+                  {SEARCH_HINTS[searchHintIdx]}
+                </span>
+              </div>
+            )}
+            <input
+              ref={searchInputRef}
+              type="text"
+              aria-label="Search products"
+              value={searchQuery}
+              onFocus={() => setShowSearchSuggestions(true)}
+              onBlur={() => setTimeout(() => setShowSearchSuggestions(false), 200)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleSelectSearchSuggestion(searchQuery);
+                }
+              }}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setShowSearchSuggestions(true);
+                if (activeTab !== 'home') setActiveTab('home');
+              }}
+              className="w-full pl-2.5 pr-9 py-2.5 bg-transparent text-xs font-semibold text-slate-900 outline-none relative z-10"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => {
+                  setSearchQuery('');
+                  setShowSearchSuggestions(false);
+                }}
+                className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-600 mr-1 relative z-10 shrink-0"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
+          {showSearchSuggestions && trimmedSearchQuery.length > 0 && searchSuggestions.length > 0 && (
+            <div className="absolute top-12 left-0 right-0 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden divide-y divide-slate-100">
+              {searchSuggestions.map((sug) => (
+                <button
+                  key={sug.id}
+                  type="button"
+                  onMouseDown={(e) => { e.preventDefault(); handleSelectSearchSuggestion(sug.label); }}
+                  onClick={() => handleSelectSearchSuggestion(sug.label)}
+                  className="w-full text-left p-2.5 flex items-center gap-2.5 hover:bg-slate-50 cursor-pointer active:bg-slate-100 transition"
+                >
+                  {sug.image ? (
+                    <img
+                      src={sug.image}
+                      alt={sug.label}
+                      referrerPolicy="no-referrer"
+                      className="w-8 h-8 rounded-lg object-contain bg-slate-100 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                      <Search size={14} className="text-slate-500" />
+                    </div>
+                  )}
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold text-slate-900 truncate">{sug.title}</p>
-                    <p className="text-[10px] text-red-700 font-black">₹{sug.price}</p>
+                    <p className="text-xs font-bold text-slate-900 truncate">{sug.label}</p>
+                    <p className="text-[10px] text-slate-500 font-semibold">{sug.type}</p>
                   </div>
-                  <RightIcon size={12} className="text-slate-400" />
-                </div>
+                  <RightIcon size={12} className="text-slate-400 shrink-0" />
+                </button>
               ))}
             </div>
           )}
         </div>
+
+        {/* HORIZONTAL CLICKABLE CATEGORY STRIP WITH CIRCULAR THUMBNAILS & ACTIVE UNDERLINE */}
+        <div className="mt-2.5 -mx-3.5 px-3.5 overflow-x-auto flex items-stretch gap-3 pb-1 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+          {APP_CATEGORIES.map((cat) => {
+            const isSelected = selectedCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => {
+                  setSelectedCategory(cat.id);
+                  if (activeTab !== 'home') setActiveTab('home');
+                }}
+                className="flex flex-col items-center justify-between shrink-0 min-w-[54px] pt-0.5 pb-1 active:scale-95 transition-transform"
+              >
+                <div className={`w-11 h-11 rounded-full overflow-hidden bg-white/90 border-2 transition-all duration-300 flex items-center justify-center ${isSelected ? `${activeTheme.thumbRing} ring-2 shadow-md scale-105` : 'border-white/50 opacity-90'}`}>
+                  <img
+                    src={cat.image}
+                    alt={cat.name}
+                    referrerPolicy="no-referrer"
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <span className={`text-[10px] mt-1 leading-none whitespace-nowrap transition-colors ${isSelected ? 'font-black text-white' : 'font-semibold text-white/85'}`}>
+                  {cat.name}
+                </span>
+                <span className={`h-[3px] w-7 rounded-full mt-1.5 transition-all duration-300 ${isSelected ? `${activeTheme.stripUnderline} opacity-100 scale-x-100` : 'bg-transparent opacity-0 scale-x-50'}`} />
+              </button>
+            );
+          })}
+        </div>
       </header>
-            <main className="p-3.5 flex-1" onClick={() => showSearchSuggestions && setShowSearchSuggestions(false)}>
+
+      <main ref={mainRef} className={activeTab === 'home' ? 'flex-1' : 'p-3.5 flex-1'} onClick={() => showSearchSuggestions && setShowSearchSuggestions(false)}>
         {/* PRODUCT DETAIL SCREEN */}
         {activeTab === 'product-detail' && selectedProduct && (() => {
           const currentCategory = getAutoCategory(selectedProduct);
@@ -1608,13 +2092,37 @@ export default function App() {
 
           return (
             <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-200">
-              <button 
-                onClick={() => setActiveTab('home')} 
-                className="mb-3 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl flex items-center gap-1 active:scale-95 transition"
-              >
-                <ArrowLeft size={14} /> Back to Products
-              </button>
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <button
+                  type="button"
+                  onClick={goBack}
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl flex items-center gap-1 active:scale-95 transition"
+                >
+                  <ArrowLeft size={14} /> Back
+                </button>
+                <button
+                  type="button"
+                  aria-label="Share product"
+                  onClick={(e) => handleShareProduct(selectedProduct, e)}
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl flex items-center gap-1.5 active:scale-95 transition"
+                >
+                  <Share2 size={14} /> Share
+                </button>
+              </div>
 
+              {detailLoading ? (
+                <div className="animate-pulse space-y-3" aria-busy="true">
+                  <div className="w-full h-72 bg-slate-200 rounded-2xl" />
+                  <div className="h-5 bg-slate-200 rounded-lg w-3/4" />
+                  <div className="h-4 bg-slate-100 rounded-lg w-1/2" />
+                  <div className="h-16 bg-slate-100 rounded-2xl w-full" />
+                  <div className="grid grid-cols-2 gap-2.5 pt-2">
+                    <div className="h-11 bg-slate-200 rounded-xl" />
+                    <div className="h-11 bg-slate-200 rounded-xl" />
+                  </div>
+                </div>
+              ) : (
+              <>
               {/* MULTI-PHOTO SWIPER & THUMBNAILS */}
               <div className="w-full bg-slate-50 rounded-2xl overflow-hidden flex flex-col items-center justify-center border border-slate-200 p-2">
                 <img 
@@ -1761,17 +2269,11 @@ export default function App() {
                       return (
                         <div 
                           key={sim.id}
-                          onClick={() => {
-                            setSelectedProduct(sim);
-                            setActiveImageIndex(0);
-                            setSelectedSize(sim.sizes?.[0] || '');
-                            setSelectedColor(sim.colors?.[0] || '');
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
-                          }}
+                          onClick={() => handleOpenProductDetail(sim)}
                           className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs cursor-pointer active:scale-98 transition flex flex-col justify-between"
                         >
                           <div className="relative w-full h-44 bg-slate-50">
-                            <img src={sim.images?.[0]} alt={sim.title} className="w-full h-full object-cover" />
+                            <img src={sim.images?.[0]} alt={sim.title} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                             {discount > 0 && <span className="absolute top-1.5 left-1.5 bg-red-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded">{discount}% OFF</span>}
                           </div>
                           <div className="p-2 flex flex-col justify-between flex-1">
@@ -1787,106 +2289,214 @@ export default function App() {
                   </div>
                 </div>
               )}
+              </>
+              )}
             </div>
           );
         })()}
-                      {/* HOME SCREEN WITH ADS SLIDER (IMAGE/TEXT), MEESHO CATEGORIES & 'B' LOADER */}
+        {/* HOME SCREEN: DYNAMIC CATEGORY-THEMED PROMO BANNER, 3x3 DEAL GRID & 2-COL PRODUCT FEED */}
         {activeTab === 'home' && (
           <div>
-            {/* 1. TOP RUNNING ADS PROMO BANNER CAROUSEL */}
-            <div className="relative w-full overflow-hidden rounded-2xl mb-3 shadow-xs bg-slate-900 h-36">
-              {banners[activeBannerIdx]?.image_url ? (
-                <img src={banners[activeBannerIdx].image_url} alt="Offer Banner" className="w-full h-full object-cover" />
-              ) : (
-                <div className={`w-full h-full flex items-center justify-between p-4 text-white bg-gradient-to-r ${banners[activeBannerIdx]?.bg || 'from-red-800 to-rose-700'} transition-all duration-500`}>
-                  <div className="flex-1 pr-2">
-                    <span className="bg-yellow-400 text-slate-900 text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">Exclusive Rural Offer</span>
-                    <h3 className="text-base font-black mt-1 leading-tight text-white drop-shadow-sm line-clamp-1">{banners[activeBannerIdx]?.title || 'Barijan Mela Offers'}</h3>
-                    <p className="text-[11px] text-red-100 font-medium mt-0.5 line-clamp-1">{banners[activeBannerIdx]?.sub || 'Direct village doorstep delivery par chhoot'}</p>
+            {/* PROMO ZONE + 3x3 DEAL FRAME WITH DYNAMIC CATEGORY GRADIENT */}
+            <div className={`bg-gradient-to-b ${activeTheme.promoZone} px-3 pt-3 pb-4 transition-all duration-500`}>
+              {/* ACTIVE SEARCH RESULTS BAR */}
+              {trimmedSearchQuery && (
+                <div className="mb-3 bg-white rounded-2xl px-3.5 py-2.5 shadow-sm border border-slate-200/80 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-900 truncate">
+                      Search results for &ldquo;{trimmedSearchQuery}&rdquo;
+                    </p>
+                    <p className="text-[10px] font-semibold text-slate-500 tabular-nums">
+                      {filteredProducts.length} {filteredProducts.length === 1 ? 'product' : 'products'} found
+                    </p>
                   </div>
-                  <div className="text-3xl font-black text-white/30 tracking-widest pl-2 select-none">BMART</div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setShowSearchSuggestions(false);
+                    }}
+                    className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] rounded-xl active:scale-95 transition shrink-0"
+                  >
+                    Clear
+                  </button>
                 </div>
               )}
-              {banners.length > 1 && (
-                <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5">
-                  {banners.map((_, idx) => (
-                    <span key={idx} onClick={() => setActiveBannerIdx(idx)} className={`h-1.5 rounded-full transition-all cursor-pointer ${activeBannerIdx === idx ? 'w-5 bg-white' : 'w-1.5 bg-white/40'}`} />
-                  ))}
-                </div>
-              )}
-            </div>
 
-            {/* 2. MEESHO-STYLE 2-ROW CIRCULAR CATEGORIES */}
-            <div className="mb-4 bg-white p-3 rounded-3xl border border-slate-200/80 shadow-xs">
-              <div className="grid grid-rows-2 grid-flow-col gap-x-4 gap-y-3 overflow-x-auto scrollbar-none pb-1">
-                {APP_CATEGORIES.map((cat) => {
-                  const isSelected = selectedCategory === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setSelectedCategory(cat.id)}
-                      className="flex flex-col items-center w-16 text-center group active:scale-95 transition shrink-0"
-                    >
-                      <div className={`w-14 h-14 rounded-full p-0.5 border-2 transition ${isSelected ? 'border-red-700 ring-2 ring-red-200 shadow-md scale-105' : 'border-slate-200'}`}>
-                        <img src={cat.image} alt={cat.name} className="w-full h-full object-cover rounded-full bg-slate-100" />
+              {/* 1. TOP PROMO BANNER SLIDER (STRICTLY ACTIVE SUPABASE app_banners; HIDDEN IF NONE OR SEARCHING) */}
+              {!trimmedSearchQuery && currentBanner && (
+                <div className="relative w-full overflow-hidden rounded-2xl mb-3.5 shadow-md bg-slate-900 h-36">
+                  {currentBanner.image_url && !failedBannerIds[currentBanner.id || safeBannerIdx] ? (
+                    <img
+                      src={currentBanner.image_url}
+                      alt={currentBanner.title || 'Offer Banner'}
+                      referrerPolicy="no-referrer"
+                      onError={() => setFailedBannerIds(prev => ({ ...prev, [currentBanner.id || safeBannerIdx]: true }))}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className={`w-full h-full flex items-center justify-between p-4 text-white bg-gradient-to-r ${currentBanner.bg || activeTheme.bannerFallback} transition-all duration-500`}>
+                      <div className="flex-1 pr-3 min-w-0">
+                        <p className="text-[11px] font-bold text-amber-200 tracking-wide">Barijan Mart Offer</p>
+                        <h3 className="text-lg font-black mt-1 leading-tight text-white drop-shadow-sm line-clamp-2">
+                          {currentBanner.title || 'Special Offer'}
+                        </h3>
+                        {currentBanner.sub && (
+                          <p className="text-xs text-white/90 font-medium mt-1 line-clamp-1">{currentBanner.sub}</p>
+                        )}
                       </div>
-                      <span className={`text-[10px] font-bold mt-1.5 leading-tight truncate w-full ${isSelected ? 'text-red-700 font-black' : 'text-slate-700'}`}>{cat.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 3. SHOPSY STYLE CLEAN & TALL PRODUCT GRID */}
-            <div className="grid grid-cols-2 gap-2.5 mt-2">
-              {loading ? (
-                /* MEESHO-STYLE PURE 'B' LOGO LOADER (NO BOX, NO TEXT) */
-                <div className="col-span-2 flex items-center justify-center py-44">
-                  <div className="relative flex items-center justify-center select-none">
-                    <span className="absolute text-5xl font-black text-red-300/40 animate-ping">B</span>
-                    <span className="relative text-5xl font-black text-red-700 tracking-tighter animate-pulse drop-shadow-sm">B</span>
-                  </div>
-                </div>
-              ) : filteredProducts.length === 0 ? (
-                <div className="col-span-2 text-center py-16 text-xs text-slate-400 font-bold bg-white rounded-2xl p-6 border border-dashed border-slate-300">Koi product uplabdh nahi hai.</div>
-              ) : (
-                filteredProducts.map(p => {
-                  const discountPercent = p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0;
-                  return (
-                    <div 
-                      key={p.id} 
-                      onClick={() => handleOpenProductDetail(p)}
-                      className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col cursor-pointer active:scale-[0.98] transition hover:shadow-md"
-                    >
-                      <div className="relative w-full h-56 bg-slate-50 overflow-hidden">
-                        <img src={p.images?.[0] || 'https://via.placeholder.com/300'} alt={p.title} className="w-full h-full object-cover" />
-                        <button 
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); toggleWishlist(p); }} 
-                          className="absolute top-2 right-2 w-7 h-7 bg-white/90 backdrop-blur-md rounded-full flex items-center justify-center shadow-sm text-slate-600 active:scale-90 transition z-10"
-                        >
-                          <Heart size={14} className={wishlist.some(w => w.id === p.id) ? "fill-red-600 text-red-600" : ""} />
-                        </button>
-                      </div>
-
-                      <div className="p-2.5 flex flex-col justify-between flex-1 bg-white">
-                        <h3 className="font-semibold text-xs text-slate-800 line-clamp-1 leading-snug">{p.title}</h3>
-                        <div className="mt-1 flex items-baseline gap-1.5 flex-wrap">
-                          <span className="font-black text-sm text-slate-900">₹{p.price}</span>
-                          {p.mrp > p.price && (
-                            <>
-                              <span className="text-[11px] text-slate-400 line-through">₹{p.mrp}</span>
-                              <span className="text-[11px] font-black text-emerald-600">{discountPercent}% off</span>
-                            </>
-                          )}
-                        </div>
-                        <p className="text-[10px] text-slate-400 font-medium mt-0.5">Free Delivery</p>
-                      </div>
+                      <ShoppingBag size={46} className="text-white/25 shrink-0 stroke-[1.5]" />
                     </div>
-                  );
-                })
+                  )}
+                  {banners.length > 1 && (
+                    <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5 z-10">
+                      {banners.map((b, idx) => (
+                        <button
+                          key={b.id || idx}
+                          type="button"
+                          aria-label={`Show banner ${idx + 1}`}
+                          onClick={() => setActiveBannerIdx(idx)}
+                          className={`h-1.5 rounded-full transition-all ${safeBannerIdx === idx ? 'w-5 bg-white shadow' : 'w-1.5 bg-white/50'}`}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
               )}
+
+              {/* 2. COMPACT 3x3 DEAL GRID ABOVE THE FOLD */}
+              {!loading && dealGridProducts.length > 0 && (
+                <section className={`bg-gradient-to-br ${activeTheme.dealFrame} rounded-3xl p-2.5 shadow-sm transition-all duration-500`}>
+                  <div className="flex items-baseline justify-between px-1.5 pb-2">
+                    <h2 className={`text-sm font-black tracking-tight ${activeTheme.dealHeading}`}>
+                      {selectedCategory === 'All' ? 'Top Deals For You' : `${selectedCategory} Deals`}
+                    </h2>
+                    <span className={`text-[11px] font-bold ${activeTheme.dealSub} tabular-nums`}>
+                      {filteredProducts.length} items
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {dealGridProducts.map((item) => {
+                      const disc = item.mrp > item.price ? Math.round(((item.mrp - item.price) / item.mrp) * 100) : 0;
+                      return (
+                        <button
+                          key={`deal-${item.id}`}
+                          type="button"
+                          onClick={() => handleOpenProductDetail(item)}
+                          className="bg-white rounded-2xl overflow-hidden text-left shadow-xs active:scale-[0.97] transition-transform flex flex-col"
+                        >
+                          <div className="w-full h-24 bg-slate-50 flex items-center justify-center overflow-hidden">
+                            {item.images?.[0] ? (
+                              <img
+                                src={item.images[0]}
+                                alt={item.title}
+                                referrerPolicy="no-referrer"
+                                onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <ShoppingBag size={22} className="text-slate-300" />
+                            )}
+                          </div>
+                          <div className="px-1.5 pt-1.5 pb-2">
+                            <p className="text-[10px] font-semibold text-slate-700 truncate leading-tight">{item.title}</p>
+                            <p className={`text-[11px] font-black mt-0.5 leading-tight tabular-nums ${activeTheme.dealTag}`}>
+                              From ₹{item.price}
+                            </p>
+                            <p className="text-[9px] font-bold text-emerald-700 mt-0.5 leading-none tabular-nums">
+                              {disc > 0 ? `${disc}% OFF` : 'Best Price'}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+            </div>
+
+            {/* 3. 2-COLUMN VERTICAL PRODUCT FEED */}
+            <div className="px-3 pb-4">
+              {!loading && filteredProducts.length > 0 && (
+                <div className="flex items-baseline justify-between mb-2.5 px-0.5">
+                  <h2 className="text-sm font-black text-slate-900 tracking-tight">
+                    {selectedCategory === 'All' ? 'All Products' : selectedCategory}
+                  </h2>
+                  <span className="text-[11px] font-semibold text-slate-500 tabular-nums">
+                    {filteredProducts.length} available
+                  </span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2.5">
+                {loading ? (
+                  <div className="col-span-2 flex items-center justify-center py-36">
+                    <div className="relative flex items-center justify-center">
+                      <span className={`absolute text-5xl font-black animate-ping ${activeTheme.loaderPing}`}>B</span>
+                      <span className={`relative text-5xl font-black tracking-tighter animate-pulse drop-shadow-sm ${activeTheme.loaderText}`}>B</span>
+                    </div>
+                  </div>
+                ) : filteredProducts.length === 0 ? (
+                  <div className="col-span-2 text-center py-16 text-xs text-slate-500 font-bold bg-white rounded-2xl p-6 border border-dashed border-slate-300">
+                    Koi product uplabdh nahi hai.
+                  </div>
+                ) : (
+                  filteredProducts.map(p => {
+                    const discountPercent = p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0;
+                    return (
+                      <div
+                        key={p.id}
+                        onClick={() => handleOpenProductDetail(p)}
+                        className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col cursor-pointer active:scale-[0.98] transition hover:shadow-md"
+                      >
+                        <div className="relative w-full h-52 bg-slate-50 overflow-hidden flex items-center justify-center">
+                          {p.images?.[0] ? (
+                            <img
+                              src={p.images[0]}
+                              alt={p.title}
+                              referrerPolicy="no-referrer"
+                              onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <ShoppingBag size={30} className="text-slate-300" />
+                          )}
+                          <button
+                            type="button"
+                            aria-label="Toggle wishlist"
+                            onClick={(e) => { e.stopPropagation(); toggleWishlist(p); }}
+                            className="absolute top-2 right-2 w-8 h-8 bg-white/95 backdrop-blur-md rounded-full flex items-center justify-center shadow-sm text-slate-600 active:scale-90 transition z-10"
+                          >
+                            <Heart size={15} className={wishlist.some(w => w.id === p.id) ? "fill-red-600 text-red-600" : ""} />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Share product"
+                            onClick={(e) => handleShareProduct(p, e)}
+                            className="absolute top-11 right-2 w-8 h-8 bg-white/95 backdrop-blur-md rounded-full flex items-center justify-center shadow-sm text-slate-600 active:scale-90 transition z-10"
+                          >
+                            <Share2 size={14} />
+                          </button>
+                        </div>
+
+                        <div className="p-2.5 flex flex-col justify-between flex-1 bg-white">
+                          <h3 className="font-semibold text-xs text-slate-800 line-clamp-1 leading-snug">{p.title}</h3>
+                          <div className="mt-1 flex items-baseline gap-1.5 flex-wrap tabular-nums">
+                            <span className="font-black text-sm text-slate-900">₹{p.price}</span>
+                            {p.mrp > p.price && (
+                              <>
+                                <span className="text-[11px] text-slate-400 line-through">₹{p.mrp}</span>
+                                <span className="text-[11px] font-black text-emerald-600">{discountPercent}% off</span>
+                              </>
+                            )}
+                          </div>
+                          <p className="text-[10px] text-slate-500 font-medium mt-0.5">Free Delivery</p>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -2204,6 +2814,17 @@ export default function App() {
           </button>
         </div>
       </nav>
+
+      {/* NON-BLOCKING TOAST NOTIFICATION */}
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[60] pointer-events-none px-4 py-2 rounded-xl bg-slate-900/95 text-white text-xs font-bold shadow-xl whitespace-nowrap max-w-[90vw] truncate animate-in fade-in slide-in-from-bottom-2 duration-200"
+        >
+          {toastMessage}
+        </div>
+      )}
     </div>
   );
             }

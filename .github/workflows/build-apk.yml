@@ -30,7 +30,7 @@ jobs:
       - name: Create Web Assets (dist)
         run: |
           mkdir -p dist
-          echo '<!DOCTYPE html><html><head><meta http-equiv="refresh" content="0; url=https://barijan-mart.pages.dev" /></head><body style="background-color:#025CE5;"></body></html>' > dist/index.html
+          echo '<!DOCTYPE html><html><head><meta http-equiv="refresh" content="0; url=https://barijan-mart.pages.dev" /></head><body style="background-color:#991B1B;"></body></html>' > dist/index.html
 
       - name: Add Android Platform
         run: |
@@ -92,9 +92,9 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
               <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
-                  <item name="colorPrimary">#025CE5</item>
-                  <item name="colorPrimaryDark">#0143A3</item>
-                  <item name="colorAccent">#025CE5</item>
+                  <item name="colorPrimary">#991B1B</item>
+                  <item name="colorPrimaryDark">#7F1D1D</item>
+                  <item name="colorAccent">#991B1B</item>
               </style>
               <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
                   <item name="windowActionBar">false</item>
@@ -110,7 +110,7 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
               <style name="AppTheme.NoActionBarLaunch" parent="AppTheme.NoActionBar">
-                  <item name="android:windowSplashScreenBackground">#025CE5</item>
+                  <item name="android:windowSplashScreenBackground">#7F1D1D</item>
                   <item name="android:windowSplashScreenAnimatedIcon">@drawable/transparent_layer</item>
               </style>
           </resources>
