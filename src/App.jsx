@@ -7,7 +7,7 @@ import {
   Share2, LogOut, Check, Sparkles, Truck, QrCode, Camera, Lock, Key, Zap, Edit3, 
   ExternalLink, RefreshCw, XCircle, Menu, X, MessageCircle, Instagram, Facebook,
   ChevronDown, ChevronUp, ZoomIn, ZoomOut, CheckCircle2, ChevronRight as RightIcon,
-  Home, Gift
+  Home, Gift, Copy, MessageSquare
 } from 'lucide-react';
 
 const isValidIndianMobile = (num) => {
@@ -209,6 +209,41 @@ const productMatchesQuery = (product, rawQuery) => {
   });
 };
 
+const SUB_CATEGORY_RULES = [
+  { label: 'T-Shirts', keyword: 't-shirt', regex: /t-?shirt|tee\b|polo/i },
+  { label: 'Shirts', keyword: 'shirt', regex: /\bshirt/i },
+  { label: 'Hoodies', keyword: 'hoodie', regex: /hoodie|sweatshirt/i },
+  { label: 'Sweaters', keyword: 'sweater', regex: /sweater|cardigan|pullover|jacket/i },
+  { label: 'Underwear', keyword: 'underwear', regex: /underwear|brief|trunk|boxer|innerwear|vest|baniyan/i },
+  { label: 'Jeans & Pants', keyword: 'jeans', regex: /jeans|pant|trouser|jogger|track\s*pant|pyjama|lower/i },
+  { label: 'Kurtas', keyword: 'kurta', regex: /kurta/i },
+  { label: 'Kurtis', keyword: 'kurti', regex: /kurti/i },
+  { label: 'Sarees', keyword: 'saree', regex: /saree|sari/i },
+  { label: 'Lehengas', keyword: 'lehenga', regex: /lehenga|ghagra/i },
+  { label: 'Dupattas', keyword: 'dupatta', regex: /dupatta|stole|shawl/i },
+  { label: 'Shoes', keyword: 'shoes', regex: /shoe|sneaker|loafer|boot/i },
+  { label: 'Sandals', keyword: 'sandal', regex: /sandal|chappal|slipper|flip\s*flop|heel/i },
+  { label: 'Watches', keyword: 'watch', regex: /watch|smartwatch/i },
+  { label: 'Audio', keyword: 'earphone', regex: /earphone|earbud|headphone|neckband|speaker/i },
+  { label: 'Chargers', keyword: 'charger', regex: /charger|cable|adapter|power\s*bank/i },
+  { label: 'Mobiles', keyword: 'mobile', regex: /mobile|phone|smartphone/i },
+  { label: 'Bags', keyword: 'bag', regex: /\bbag|backpack|purse|wallet|handbag/i },
+  { label: 'Oils', keyword: 'oil', regex: /\boil|hair\s*oil|mustard/i },
+  { label: 'Dry Fruits', keyword: 'cashew', regex: /kaju|cashew|badam|almond|kishmish|dry\s*fruit/i },
+  { label: 'Grocery', keyword: 'grocery', regex: /masala|atta|rice|dal|grocery|biscuit|sugar|tea|spices/i },
+  { label: 'Beauty', keyword: 'cream', regex: /cream|lotion|serum|lipstick|makeup|beauty|soap|shampoo|face\s*wash/i },
+  { label: 'Toys', keyword: 'toy', regex: /\btoy|doll|puzzle|game/i },
+  { label: 'Kids Wear', keyword: 'kid', regex: /kid|baby|bachhe|frock/i },
+];
+
+const getSubCategoryGroup = (product) => {
+  const text = `${product?.title || ''} ${product?.description || ''}`.toLowerCase();
+  const matched = SUB_CATEGORY_RULES.find((rule) => rule.regex.test(text));
+  if (matched) return { label: matched.label, keyword: matched.keyword };
+  const autoCat = getAutoCategory(product) || 'Trending';
+  return { label: autoCat, keyword: autoCat.toLowerCase() };
+};
+
 export default function App() {
   const [screenStack, setScreenStack] = useState(['home']);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -235,13 +270,21 @@ export default function App() {
   const [searchHintIdx, setSearchHintIdx] = useState(0);
   const [detailLoading, setDetailLoading] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
+  const [shareProduct, setShareProduct] = useState(null);
+  const [selectedSubCategory, setSelectedSubCategory] = useState(null);
+  const [pullDistance, setPullDistance] = useState(0);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const detailTimerRef = useRef(null);
   const toastTimerRef = useRef(null);
   const searchInputRef = useRef(null);
   const mainRef = useRef(null);
+  const feedSectionRef = useRef(null);
+  const pullStartYRef = useRef(null);
+  const isPullingRef = useRef(false);
   const handledDeepLinkRef = useRef(false);
   const lastBackPressRef = useRef(0);
   const backStateRef = useRef({});
+  const PULL_THRESHOLD = 65;
 
   // Live Delivery Area (Districts & Blocks from Seller App)
   const [deliveryAreas, setDeliveryAreas] = useState([]);
@@ -392,6 +435,7 @@ export default function App() {
 
   // Keep latest navigation/overlay state available for hardware back handlers
   backStateRef.current = {
+    shareProduct,
     selectedItemPhoto,
     cropModalOpen,
     isAuthOpen,
@@ -408,6 +452,11 @@ export default function App() {
   const handleBackNavigation = (isHardwareEvent = false) => {
     const s = backStateRef.current;
 
+    if (s.shareProduct) {
+      setShareProduct(null);
+      if (isHardwareEvent) window.history.pushState({ page: 'barijan' }, '');
+      return;
+    }
     if (s.selectedItemPhoto) {
       setSelectedItemPhoto(null);
       if (isHardwareEvent) window.history.pushState({ page: 'barijan' }, '');
@@ -685,55 +734,143 @@ export default function App() {
     alert("Product ko wishlist se unlist (remove) kar diya gaya!");
   };
 
-  // Shareable Product URL handler with native share + clipboard fallback
-  const handleShareProduct = async (prod, e) => {
-    if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
-    if (!prod || !prod.id) return;
+  // Build clean shareable URL & message for a product
+  const getProductSharePayload = (prod) => {
     const shareUrl = `${window.location.origin}/?product=${encodeURIComponent(prod.id)}`;
     const shareTitle = prod.title || 'Barijan Mart Product';
-    const shareText = `Check out ${shareTitle} at ₹${prod.price} on Barijan Mart!`;
+    const shareText = `Check out ${shareTitle} at ₹${prod.price} on Barijan Mart! ${shareUrl}`;
+    return { shareUrl, shareTitle, shareText };
+  };
 
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
-        return;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-      }
-    }
-
+  // Clipboard helper with textarea fallback for older WebViews
+  const copyTextWithFallback = async (text, successMsg = 'Link copied!') => {
     try {
       if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        await navigator.clipboard.writeText(shareUrl);
-        showToast('Link copied!');
-        return;
+        await navigator.clipboard.writeText(text);
+        showToast(successMsg);
+        return true;
       }
     } catch (err) {}
 
     try {
       const ta = document.createElement('textarea');
-      ta.value = shareUrl;
+      ta.value = text;
       ta.style.position = 'fixed';
       ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.select();
       document.execCommand('copy');
       document.body.removeChild(ta);
-      showToast('Link copied!');
+      showToast(successMsg);
+      return true;
     } catch (err) {
-      alert(`Copy this link: ${shareUrl}`);
+      alert(`Copy this link: ${text}`);
+      return false;
     }
+  };
+
+  // Open compact Share Bottom Sheet (WhatsApp, SMS, Instagram/More, Copy Link)
+  const handleShareProduct = (prod, e) => {
+    if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+    if (!prod || !prod.id) return;
+    setShareProduct(prod);
+  };
+
+  // Trigger Instagram / More Apps native share with copy fallback
+  const handleShareMoreApps = async (prod) => {
+    const { shareUrl, shareTitle, shareText } = getProductSharePayload(prod);
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
+        setShareProduct(null);
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    await copyTextWithFallback(shareUrl, 'Link copied! Paste in Instagram');
+    setShareProduct(null);
+  };
+
+  // Pull-to-refresh handlers for Home screen
+  const handlePullRefresh = async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    setPullDistance(54);
+    const start = Date.now();
+    try {
+      await Promise.allSettled([
+        fetchCatalog(),
+        fetchAppBanners(),
+        fetchDeliveryAreas(),
+        fetchAdminSettings(),
+      ]);
+    } catch (e) {}
+    const elapsed = Date.now() - start;
+    if (elapsed < 450) {
+      await new Promise((res) => setTimeout(res, 450 - elapsed));
+    }
+    setIsRefreshing(false);
+    setPullDistance(0);
+    showToast('Updated');
+  };
+
+  const handleHomeTouchStart = (e) => {
+    if (activeTab !== 'home' || isRefreshing || isDrawerOpen || isAuthOpen || isCheckoutOpen || shareProduct || activeOrderDetail || selectedOrderForAction || cropModalOpen || selectedItemPhoto) {
+      pullStartYRef.current = null;
+      return;
+    }
+    if ((window.scrollY || document.documentElement.scrollTop || 0) <= 2 && e.touches?.length === 1) {
+      pullStartYRef.current = e.touches[0].clientY;
+      isPullingRef.current = false;
+    } else {
+      pullStartYRef.current = null;
+    }
+  };
+
+  const handleHomeTouchMove = (e) => {
+    if (pullStartYRef.current === null || isRefreshing || e.touches?.length !== 1) return;
+    const currentScroll = window.scrollY || document.documentElement.scrollTop || 0;
+    const delta = e.touches[0].clientY - pullStartYRef.current;
+    if (delta > 6 && currentScroll <= 2) {
+      isPullingRef.current = true;
+      setPullDistance(Math.min(delta * 0.55, 92));
+    } else if (delta <= 0) {
+      isPullingRef.current = false;
+      setPullDistance(0);
+    }
+  };
+
+  const handleHomeTouchEnd = () => {
+    if (isPullingRef.current && pullDistance >= PULL_THRESHOLD) {
+      pullStartYRef.current = null;
+      isPullingRef.current = false;
+      handlePullRefresh();
+      return;
+    }
+    pullStartYRef.current = null;
+    isPullingRef.current = false;
+    if (!isRefreshing) setPullDistance(0);
   };
 
   // Apply selected search keyword and keep user on Home results feed (never auto-open product-detail)
   const handleSelectSearchSuggestion = (keyword) => {
     const clean = (keyword || '').trim();
     setSearchQuery(clean);
+    setSelectedSubCategory(null);
     setSelectedCategory('All');
     setShowSearchSuggestions(false);
     if (activeTab !== 'home') setActiveTab('home');
     if (searchInputRef.current) searchInputRef.current.blur();
     scrollToTopImmediate();
+  };
+
+  // Tap a 3x3 sub-category deal tile to filter the 2-column feed below (never opens product-detail)
+  const handleSelectDealGroup = (group) => {
+    setSelectedSubCategory({ label: group.label, keyword: group.keyword });
+    requestAnimationFrame(() => {
+      feedSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   };
 
   // Universal Function to open product details from cards, Cart, Wishlist, or Orders
@@ -1458,7 +1595,45 @@ export default function App() {
   const activeTheme = CATEGORY_THEMES[selectedCategory] || CATEGORY_THEMES.All;
   const safeBannerIdx = banners.length > 0 ? activeBannerIdx % banners.length : 0;
   const currentBanner = banners[safeBannerIdx] || null;
-  const dealGridProducts = filteredProducts.slice(0, 9);
+
+  // Build dynamic 3x3 sub-category deal groups from filteredProducts
+  const dealSubCategoryGroups = (() => {
+    const map = new Map();
+    filteredProducts.forEach((p) => {
+      const groupInfo = getSubCategoryGroup(p);
+      const price = Number(p.price) || 0;
+      const mrp = Number(p.mrp) || 0;
+      const disc = mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0;
+      const img = p.images?.[0] || '';
+
+      if (!map.has(groupInfo.label)) {
+        map.set(groupInfo.label, {
+          label: groupInfo.label,
+          keyword: groupInfo.keyword,
+          image: img,
+          lowestPrice: price,
+          maxDiscount: disc,
+          count: 1,
+        });
+      } else {
+        const entry = map.get(groupInfo.label);
+        if (!entry.image && img) entry.image = img;
+        if (price > 0 && (entry.lowestPrice === 0 || price < entry.lowestPrice)) entry.lowestPrice = price;
+        if (disc > entry.maxDiscount) entry.maxDiscount = disc;
+        entry.count += 1;
+      }
+    });
+    return Array.from(map.values()).slice(0, 9);
+  })();
+
+  // Products shown in the 2-column feed (further filtered when a 3x3 sub-category tile is active)
+  const feedProducts = selectedSubCategory
+    ? filteredProducts.filter((p) => {
+        const g = getSubCategoryGroup(p);
+        return g.label === selectedSubCategory.label || productMatchesQuery(p, selectedSubCategory.keyword);
+      })
+    : filteredProducts;
+
   const totalCartCount = cart.reduce((sum, item) => sum + (item.quantity || 1), 0);
 
   return (
@@ -2058,6 +2233,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   setSelectedCategory(cat.id);
+                  setSelectedSubCategory(null);
                   if (activeTab !== 'home') setActiveTab('home');
                 }}
                 className="flex flex-col items-center justify-between shrink-0 min-w-[54px] pt-0.5 pb-1 active:scale-95 transition-transform"
@@ -2294,10 +2470,31 @@ export default function App() {
             </div>
           );
         })()}
-        {/* HOME SCREEN: DYNAMIC CATEGORY-THEMED PROMO BANNER, 3x3 DEAL GRID & 2-COL PRODUCT FEED */}
+        {/* HOME SCREEN: PULL-TO-REFRESH, DYNAMIC CATEGORY-THEMED PROMO BANNER, 3x3 SUB-CATEGORY DEALS & 2-COL FEED */}
         {activeTab === 'home' && (
-          <div>
-            {/* PROMO ZONE + 3x3 DEAL FRAME WITH DYNAMIC CATEGORY GRADIENT */}
+          <div
+            onTouchStart={handleHomeTouchStart}
+            onTouchMove={handleHomeTouchMove}
+            onTouchEnd={handleHomeTouchEnd}
+            onTouchCancel={handleHomeTouchEnd}
+          >
+            {/* PULL-TO-REFRESH INDICATOR */}
+            {(pullDistance > 6 || isRefreshing) && (
+              <div
+                style={{ height: `${Math.max(0, Math.min(pullDistance, 64))}px` }}
+                className="w-full flex items-center justify-center overflow-hidden pointer-events-none transition-[height] duration-150 bg-transparent"
+              >
+                <div className="w-9 h-9 rounded-full bg-white shadow-md border border-slate-200/80 flex items-center justify-center text-red-700">
+                  <RefreshCw
+                    size={17}
+                    className={isRefreshing ? 'animate-spin' : 'transition-transform duration-100'}
+                    style={isRefreshing ? undefined : { transform: `rotate(${Math.min(pullDistance * 4, 300)}deg)` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* PROMO ZONE + 3x3 SUB-CATEGORY DEAL FRAME WITH DYNAMIC CATEGORY GRADIENT */}
             <div className={`bg-gradient-to-b ${activeTheme.promoZone} px-3 pt-3 pb-4 transition-all duration-500`}>
               {/* ACTIVE SEARCH RESULTS BAR */}
               {trimmedSearchQuery && (
@@ -2306,14 +2503,12 @@ export default function App() {
                     <p className="text-xs font-bold text-slate-900 truncate">
                       Search results for &ldquo;{trimmedSearchQuery}&rdquo;
                     </p>
-                    <p className="text-[10px] font-semibold text-slate-500 tabular-nums">
-                      {filteredProducts.length} {filteredProducts.length === 1 ? 'product' : 'products'} found
-                    </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => {
                       setSearchQuery('');
+                      setSelectedSubCategory(null);
                       setShowSearchSuggestions(false);
                     }}
                     className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] rounded-xl active:scale-95 transition shrink-0"
@@ -2364,32 +2559,29 @@ export default function App() {
                 </div>
               )}
 
-              {/* 2. COMPACT 3x3 DEAL GRID ABOVE THE FOLD */}
-              {!loading && dealGridProducts.length > 0 && (
+              {/* 2. COMPACT 3x3 SUB-CATEGORY DEAL GRID (NO ITEM COUNT; FILTERS FEED BELOW) */}
+              {!loading && dealSubCategoryGroups.length > 0 && (
                 <section className={`bg-gradient-to-br ${activeTheme.dealFrame} rounded-3xl p-2.5 shadow-sm transition-all duration-500`}>
-                  <div className="flex items-baseline justify-between px-1.5 pb-2">
+                  <div className="px-1.5 pb-2">
                     <h2 className={`text-sm font-black tracking-tight ${activeTheme.dealHeading}`}>
                       {selectedCategory === 'All' ? 'Top Deals For You' : `${selectedCategory} Deals`}
                     </h2>
-                    <span className={`text-[11px] font-bold ${activeTheme.dealSub} tabular-nums`}>
-                      {filteredProducts.length} items
-                    </span>
                   </div>
                   <div className="grid grid-cols-3 gap-2">
-                    {dealGridProducts.map((item) => {
-                      const disc = item.mrp > item.price ? Math.round(((item.mrp - item.price) / item.mrp) * 100) : 0;
+                    {dealSubCategoryGroups.map((group) => {
+                      const isGroupActive = selectedSubCategory?.label === group.label;
                       return (
                         <button
-                          key={`deal-${item.id}`}
+                          key={`deal-group-${group.label}`}
                           type="button"
-                          onClick={() => handleOpenProductDetail(item)}
-                          className="bg-white rounded-2xl overflow-hidden text-left shadow-xs active:scale-[0.97] transition-transform flex flex-col"
+                          onClick={() => handleSelectDealGroup(group)}
+                          className={`bg-white rounded-2xl overflow-hidden text-left shadow-xs active:scale-[0.97] transition-all flex flex-col ${isGroupActive ? 'ring-2 ring-slate-900' : ''}`}
                         >
                           <div className="w-full h-24 bg-slate-50 flex items-center justify-center overflow-hidden">
-                            {item.images?.[0] ? (
+                            {group.image ? (
                               <img
-                                src={item.images[0]}
-                                alt={item.title}
+                                src={group.image}
+                                alt={group.label}
                                 referrerPolicy="no-referrer"
                                 onError={(e) => { e.currentTarget.style.display = 'none'; }}
                                 className="w-full h-full object-cover"
@@ -2399,12 +2591,12 @@ export default function App() {
                             )}
                           </div>
                           <div className="px-1.5 pt-1.5 pb-2">
-                            <p className="text-[10px] font-semibold text-slate-700 truncate leading-tight">{item.title}</p>
+                            <p className="text-[10px] font-bold text-slate-800 truncate leading-tight">{group.label}</p>
                             <p className={`text-[11px] font-black mt-0.5 leading-tight tabular-nums ${activeTheme.dealTag}`}>
-                              From ₹{item.price}
+                              From ₹{group.lowestPrice}
                             </p>
                             <p className="text-[9px] font-bold text-emerald-700 mt-0.5 leading-none tabular-nums">
-                              {disc > 0 ? `${disc}% OFF` : 'Best Price'}
+                              {group.maxDiscount > 0 ? `Up to ${group.maxDiscount}% OFF` : 'Best Price'}
                             </p>
                           </div>
                         </button>
@@ -2415,16 +2607,25 @@ export default function App() {
               )}
             </div>
 
-            {/* 3. 2-COLUMN VERTICAL PRODUCT FEED */}
-            <div className="px-3 pb-4">
-              {!loading && filteredProducts.length > 0 && (
-                <div className="flex items-baseline justify-between mb-2.5 px-0.5">
-                  <h2 className="text-sm font-black text-slate-900 tracking-tight">
-                    {selectedCategory === 'All' ? 'All Products' : selectedCategory}
+            {/* 3. 2-COLUMN VERTICAL PRODUCT FEED (NO ITEM COUNT LABEL) */}
+            <div ref={feedSectionRef} className="px-3 pb-4 scroll-mt-36">
+              {!loading && (filteredProducts.length > 0 || selectedSubCategory) && (
+                <div className="flex items-center justify-between gap-2 mb-2.5 px-0.5">
+                  <h2 className="text-sm font-black text-slate-900 tracking-tight truncate">
+                    {selectedSubCategory
+                      ? selectedSubCategory.label
+                      : (selectedCategory === 'All' ? 'All Products' : selectedCategory)}
                   </h2>
-                  <span className="text-[11px] font-semibold text-slate-500 tabular-nums">
-                    {filteredProducts.length} available
-                  </span>
+                  {selectedSubCategory && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSubCategory(null)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-900 text-white text-[11px] font-bold rounded-full active:scale-95 transition shrink-0"
+                    >
+                      <span>{selectedSubCategory.label}</span>
+                      <span className="text-amber-300 font-black">Clear</span>
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -2436,12 +2637,12 @@ export default function App() {
                       <span className={`relative text-5xl font-black tracking-tighter animate-pulse drop-shadow-sm ${activeTheme.loaderText}`}>B</span>
                     </div>
                   </div>
-                ) : filteredProducts.length === 0 ? (
+                ) : feedProducts.length === 0 ? (
                   <div className="col-span-2 text-center py-16 text-xs text-slate-500 font-bold bg-white rounded-2xl p-6 border border-dashed border-slate-300">
                     Koi product uplabdh nahi hai.
                   </div>
                 ) : (
-                  filteredProducts.map(p => {
+                  feedProducts.map(p => {
                     const discountPercent = p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0;
                     return (
                       <div
@@ -2815,6 +3016,98 @@ export default function App() {
         </div>
       </nav>
 
+      {/* DIRECT PRODUCT SHARE BOTTOM SHEET */}
+      {shareProduct && (() => {
+        const { shareUrl, shareText } = getProductSharePayload(shareProduct);
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end justify-center"
+            onClick={() => setShareProduct(null)}
+          >
+            <div
+              className="w-full max-w-md bg-white rounded-t-3xl p-5 shadow-2xl animate-in slide-in-from-bottom duration-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="w-10 h-1.5 bg-slate-200 rounded-full mx-auto mb-3" />
+              <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-11 h-11 rounded-xl bg-slate-50 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+                    {shareProduct.images?.[0] ? (
+                      <img src={shareProduct.images[0]} alt={shareProduct.title} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                    ) : (
+                      <ShoppingBag size={18} className="text-slate-300" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-black text-slate-900 truncate">Share Product</p>
+                    <p className="text-[11px] font-semibold text-slate-500 truncate">{shareProduct.title} · ₹{shareProduct.price}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close share sheet"
+                  onClick={() => setShareProduct(null)}
+                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 shrink-0"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-4 gap-2.5 pt-4 pb-2">
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => setShareProduct(null)}
+                  className="flex flex-col items-center gap-1.5 p-2 rounded-2xl hover:bg-emerald-50 active:scale-95 transition"
+                >
+                  <span className="w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+                    <MessageCircle size={22} />
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-800 whitespace-nowrap">WhatsApp</span>
+                </a>
+
+                <a
+                  href={`sms:?body=${encodeURIComponent(shareText)}`}
+                  onClick={() => setShareProduct(null)}
+                  className="flex flex-col items-center gap-1.5 p-2 rounded-2xl hover:bg-sky-50 active:scale-95 transition"
+                >
+                  <span className="w-12 h-12 rounded-full bg-sky-600 text-white flex items-center justify-center shadow-sm">
+                    <MessageSquare size={21} />
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-800 whitespace-nowrap">SMS</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => handleShareMoreApps(shareProduct)}
+                  className="flex flex-col items-center gap-1.5 p-2 rounded-2xl hover:bg-pink-50 active:scale-95 transition"
+                >
+                  <span className="w-12 h-12 rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-pink-600 text-white flex items-center justify-center shadow-sm">
+                    <Instagram size={21} />
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-800 whitespace-nowrap">Instagram</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await copyTextWithFallback(shareUrl, 'Link copied!');
+                    setShareProduct(null);
+                  }}
+                  className="flex flex-col items-center gap-1.5 p-2 rounded-2xl hover:bg-slate-100 active:scale-95 transition"
+                >
+                  <span className="w-12 h-12 rounded-full bg-slate-900 text-white flex items-center justify-center shadow-sm">
+                    <Copy size={20} />
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-800 whitespace-nowrap">Copy Link</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* NON-BLOCKING TOAST NOTIFICATION */}
       {toastMessage && (
         <div
@@ -2827,23 +3120,4 @@ export default function App() {
       )}
     </div>
   );
-            }
-  
-                            
-              
-      
-                        
-      
-                
-  
-  
-        
-    
-                                  
-          
-
-  
-  
-  
-  
-  
+}

@@ -25,12 +25,12 @@ jobs:
       - name: Install Dependencies
         run: |
           npm install --legacy-peer-deps
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets @capacitor/splash-screen --legacy-peer-deps
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/app @capacitor/assets @capacitor/splash-screen --legacy-peer-deps
 
       - name: Create Web Assets (dist)
         run: |
           mkdir -p dist
-          echo '<!DOCTYPE html><html><head><meta http-equiv="refresh" content="0; url=https://barijan-mart.pages.dev" /></head><body style="background-color:#991B1B;"></body></html>' > dist/index.html
+          echo '<!DOCTYPE html><html><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><script>window.location.replace("https://barijan-mart.pages.dev" + window.location.search + window.location.hash);</script></head><body style="background-color:#991B1B;margin:0;"></body></html>' > dist/index.html
 
       - name: Add Android Platform
         run: |
@@ -95,13 +95,18 @@ jobs:
                   <item name="colorPrimary">#991B1B</item>
                   <item name="colorPrimaryDark">#7F1D1D</item>
                   <item name="colorAccent">#991B1B</item>
+                  <item name="android:statusBarColor">#7F1D1D</item>
+                  <item name="android:navigationBarColor">#7F1D1D</item>
               </style>
               <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
                   <item name="windowActionBar">false</item>
                   <item name="windowNoTitle">true</item>
+                  <item name="android:windowBackground">#991B1B</item>
+                  <item name="android:statusBarColor">#7F1D1D</item>
               </style>
               <style name="AppTheme.NoActionBarLaunch" parent="AppTheme.NoActionBar">
                   <item name="android:windowBackground">@drawable/splash</item>
+                  <item name="android:statusBarColor">#7F1D1D</item>
               </style>
           </resources>
           EOF
@@ -110,34 +115,70 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
               <style name="AppTheme.NoActionBarLaunch" parent="AppTheme.NoActionBar">
+                  <item name="android:windowBackground">#7F1D1D</item>
                   <item name="android:windowSplashScreenBackground">#7F1D1D</item>
                   <item name="android:windowSplashScreenAnimatedIcon">@drawable/transparent_layer</item>
+                  <item name="android:statusBarColor">#7F1D1D</item>
               </style>
           </resources>
           EOF
 
-          # 4. MainActivity - Native 2-Second Fullscreen Splash + Native Offline Screen
+          # 4. MainActivity - Native 2-Second Fullscreen Splash + Native Back Handling + Offline Screen
           cat << 'EOF' > android/app/src/main/java/com/barijanmart/app/MainActivity.java
           package com.barijanmart.app;
 
+          import android.graphics.Color;
           import android.os.Bundle;
           import android.os.Handler;
           import android.os.Looper;
           import android.view.ViewGroup;
           import android.widget.FrameLayout;
           import android.widget.ImageView;
+          import android.widget.Toast;
           import android.webkit.WebResourceError;
           import android.webkit.WebResourceRequest;
           import android.webkit.WebView;
+          import androidx.activity.OnBackPressedCallback;
           import com.getcapacitor.BridgeActivity;
           import com.getcapacitor.BridgeWebViewClient;
 
           public class MainActivity extends BridgeActivity {
               private ImageView splashOverlay;
+              private long lastBackPressedTime = 0L;
+
+              private void handleFallbackBackNavigation() {
+                  if (this.bridge != null && this.bridge.getWebView() != null) {
+                      WebView wv = this.bridge.getWebView();
+                      if (wv.canGoBack()) {
+                          wv.goBack();
+                          return;
+                      }
+                  }
+                  long now = System.currentTimeMillis();
+                  if (now - lastBackPressedTime < 2500L) {
+                      finish();
+                  } else {
+                      lastBackPressedTime = now;
+                      Toast.makeText(this, "App band karne ke liye ek baar aur back button dabayein.", Toast.LENGTH_SHORT).show();
+                  }
+              }
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+
+                  // Align window/decor background with Barijan Mart red to prevent flash
+                  try {
+                      getWindow().getDecorView().setBackgroundColor(Color.parseColor("#991B1B"));
+                  } catch (Exception ignored) {}
+
+                  // Register AndroidX OnBackPressedCallback fallback (Capacitor @capacitor/app intercepts first when active)
+                  getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                      @Override
+                      public void handleOnBackPressed() {
+                          handleFallbackBackNavigation();
+                      }
+                  });
 
                   // 100% Fullscreen Splash Screen (No Circle, No Mask)
                   try {
@@ -145,6 +186,7 @@ jobs:
                       if (splashResId != 0) {
                           FrameLayout root = (FrameLayout) findViewById(android.R.id.content);
                           splashOverlay = new ImageView(this);
+                          splashOverlay.setBackgroundColor(Color.parseColor("#7F1D1D"));
                           splashOverlay.setImageResource(splashResId);
                           splashOverlay.setScaleType(ImageView.ScaleType.FIT_XY);
 
@@ -179,9 +221,15 @@ jobs:
               }
 
               @Override
+              public void onBackPressed() {
+                  handleFallbackBackNavigation();
+              }
+
+              @Override
               public void onStart() {
                   super.onStart();
                   if (this.bridge != null && this.bridge.getWebView() != null) {
+                      this.bridge.getWebView().setBackgroundColor(Color.parseColor("#991B1B"));
                       this.bridge.getWebView().setOverScrollMode(WebView.OVER_SCROLL_NEVER);
                       this.bridge.getWebView().setWebViewClient(new BridgeWebViewClient(this.bridge) {
                           @Override
